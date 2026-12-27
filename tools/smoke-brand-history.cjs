@@ -1,0 +1,44 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const { chromium, webkit } = require('playwright');
+
+const entry = pathToFileURL(path.resolve('brand-studio/index.html')).href;
+const journeys = [
+  ['v-car-history.html', '#gauge-studio-2026-12-26', 'Gauge Studio'],
+  ['v-social-history.html', '#v-social-2026-12-27', 'V-Social']
+];
+const viewports = [{width:1366,height:922},{width:1180,height:760},{width:1024,height:700},{width:390,height:844}];
+(async()=>{
+  assert.equal(JSON.parse(fs.readFileSync('brand-studio/identity-plan.json','utf8')).projects.length,17);
+  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
+    const browser=await engine.launch();
+    try{
+      for(const size of viewports){
+        const p=await browser.newPage({viewport:size});
+        await p.route('http**',r=>r.abort());
+        await p.goto(entry);
+        await p.locator('[data-view=history]').click();
+        for(const [file,marker,label] of journeys){
+          await p.locator('#history a[href="'+file+'"]').click();
+          await p.waitForURL('**/'+file);
+          assert.ok(await p.locator(marker).count(),label+' dated record is missing');
+          for(const theme of ['light','dark']){
+            await p.locator('[data-mode='+theme+']').click();
+            assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+            const dims=await p.evaluate(()=>({w:document.documentElement.clientWidth,sw:document.documentElement.scrollWidth,h:document.documentElement.clientHeight,sh:document.documentElement.scrollHeight}));
+            assert.ok(dims.sw<=dims.w+1,name+' '+label+' '+size.width+' horizontal overflow');
+            if(size.width>=900) assert.ok(dims.sh<=dims.h+1,name+' '+label+' desktop page scroll');
+          }
+          if(file.startsWith('v-car')) assert.equal(await p.locator('img.board').count(),2,'Preserve original screenshots');
+          else assert.equal(await p.locator('svg.board').count(),1,'Recorded palette swatches');
+          await p.goto(entry);
+          await p.locator('[data-view=history]').click();
+        }
+        await p.close();
+      }
+    }finally{await browser.close()}
+    console.log(name+' design history: 4 viewports and both themes passed');
+  }
+})().catch(e=>{console.error(e);process.exit(1)});

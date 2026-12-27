@@ -1,8 +1,16 @@
 {
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "ecosystem": {
-    "version": "6.64.1",
+    "version": "6.64.2",
     "changelog": [
+      {
+        "v": "6.64.2",
+        "date": "1405/10/06",
+        "title": "V-CAR and V-Social design history",
+        "items": [
+          "Archive the Gauge Studio appearance studies and initial V-Social interface without assigning or changing numbered project identities."
+        ]
+      },
       {
         "v": "6.64.1",
         "date": "1405/10/06",

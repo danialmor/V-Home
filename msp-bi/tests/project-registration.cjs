@@ -11,7 +11,9 @@ vm.runInNewContext(html.slice(html.indexOf('var ARCH={codes:'),html.indexOf('var
  html.slice(html.indexOf('function projectRegistry()'),html.indexOf('window.VX_DATA=function'))+
  html.slice(start,end),ctx);
 const values={no:'۱۲۳۴',name:'Sample',pct:'٢٥٫٥',start:'۱۴۰۵/۰۱/۱۵'};
-const form={dataset:{},isConnected:true,elements:{namedItem:k=>({value:values[k]||''})}};
+const buttons=[];
+els['#piOptions']={set innerHTML(v){buttons.length=0},appendChild(b){buttons.push(b);b.remove=()=>buttons.splice(buttons.indexOf(b),1)}};
+const form={dataset:{},isConnected:true,elements:{namedItem:k=>({get value(){return values[k]||''},set value(v){values[k]=v}})},requestSubmit(){this.result=submit()}};
 const submit=async()=>{$('#piF').onsubmit({preventDefault(){},target:form});await new Promise(r=>setImmediate(r));return $('#piMsg').textContent};
 (async()=>{
 ctx.VXPINFO.open('new');assert.match(await submit(),/offline/);assert.equal(renders,0);assert.equal(Object.keys(ctx.PINFO.rows).length,0);
@@ -64,5 +66,22 @@ ctx._dPraw=()=>[];ctx.PINFO.rows={};ctx.ARCH={codes:{},deleted:{},loaded:true};
 for(let i=1001;i<=1015;i++)ctx.PINFO.rows[i]={name:'Project '+i,no:String(i)};
 tab('active');assert.match(holder.innerHTML,/Active \(15\)/);
 assert.equal(holder.innerHTML.match(/data-pdo=/g).length,15);
+// The archived code in a completed draft must offer a separate new project.
+ctx.PINFO=db['msp-pinfo.json'];ctx.FILES=[{code:'5200'}];ctx.INB={files:[{name:'5201_schedule.xlsx'}]};
+ctx.ARCH=db['msp-archive']={t:100,codes:{5101:1},deleted:{5102:2},loaded:true};
+ctx.VXPINFO.open('new');assert.match(sheet.innerHTML,/name="no"[^>]+value="5202"/);
+values.no='۵۱۰۱';values.name='Independent';values.areaU='1270';values.cool='Cooling';
+assert.match(await submit(),/Archive/);assert.match(buttons[0].textContent,/5202/);
+buttons[0].onclick();assert.match(await form.result,/5202 saved/);
+const saved=db['msp-pinfo.json'].rows['5202'];
+assert.equal(saved.areaU,1270);assert.equal(saved.name,'Independent');assert.equal(saved.cool,'Cooling');
+assert.equal(db['msp-archive'].codes['5101'],1);
+ctx.VXPINFO.open('new');values.no='5102';assert.match(await submit(),/Deleted/);
+ctx.VXD.confirm=async()=>false;await buttons[1].onclick();assert.equal(ctx.ARCH.deleted['5102'],2);
+ctx.VXD.confirm=async()=>true;await buttons[1].onclick();assert.equal(ctx.ARCH.deleted['5102'],undefined);
+assert.equal(values.name,'Independent');
+db['msp-archive']={t:Date.now()+1000,codes:{5301:1},deleted:{5302:1}};
+values.no='5301';assert.match(await submit(),/Archive/);assert.match(buttons[0].textContent,/5303/);
+assert.equal(db['msp-pinfo.json'].rows['5301'],undefined);
 console.log('PASS')
 })();

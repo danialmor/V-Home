@@ -5451,16 +5451,81 @@ var esc2=function(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){r
 var cur=null;
 function list(){return Object.keys(PINFO.rows||{}).filter(function(k){return projectAllowed(k)&&!ARCH.deleted[k]&&!ARCH.codes[k]}).sort(function(a,b){return (+a)-(+b)})}
 function form(r){r=r||{};return F.map(function(g){return '<fieldset class="vxpi-g"><legend>'+g[0]+'</legend>'+g[1].map(function(f){var v=r[f[0]];if(f[2]==='d')v=dOut(v);return '<label><span>'+f[1]+'</span><input name="'+f[0]+'" '+(f[2]==='n'?'inputmode="decimal" dir="ltr"':f[2]==='d'?'dir="ltr" placeholder="1405/01/15"':'dir="auto"')+' value="'+esc2(v==null?'':v)+'"'+(f[0]==='no'?' required':'')+'></label>'}).join('')+'</fieldset>'}).join('')}
+// Project codes also identify schedules and attachments. Never recycle them on deletion.
+function suggestCode(extra){
+ var used=new Set(), high=1000;
+ function reserve(k){
+  if(!/^\d+$/.test(String(k)))return;
+  var n=Number(k);used.add(n);
+  if(n<1000000)high=Math.max(high,n)
+ }
+ function keys(map){Object.keys(map||{}).forEach(reserve)}
+ keys(PINFO.rows);keys(ARCH.codes);keys(ARCH.deleted);
+ if(typeof HIST!=='undefined')keys(HIST);
+ if(typeof REM!=='undefined'&&REM)keys(REM.hist);
+ if(typeof INB!=='undefined'&&INB)(INB.files||[]).forEach(function(f){
+  var m=/^(\d+)[_-]/.exec(f.name);if(m)reserve(m[1])
+ });
+ FILES.forEach(function(f){reserve(f.code)});
+ projectRegistry().forEach(function(p){reserve(p.uid)});
+ if(extra){
+  keys(extra.rows);keys(extra.codes);keys(extra.deleted);
+  (extra.files||[]).forEach(reserve)
+ }
+ if(window.VXACC&&!VXACC.allProjects()){
+  var allowed=VXACC.projects.find(function(k){return /^\d+$/.test(k)&&!used.has(+k)});
+  return allowed||''
+ }
+ if(high<999999)return String(high+1);
+ for(var i=1001;i<1000000;i++)if(!used.has(i))return String(i);
+ return ''
+}
+function showCodeChoice(fm,key,kind,extra){
+ var msg=$('#piMsg'),box=$('#piOptions'),next=suggestCode(extra);
+ var status={deleted:'is in Deleted',archive:'is in Archive',active:'is already registered',schedule:'already has a schedule'};
+ msg.textContent='Code '+key+' '+status[kind]+'. '+(next?'Your entries are still in this form.':'Choose another available project code.');
+ box.innerHTML='';
+ if(next){
+  var use=document.createElement('button');
+  use.type='button';use.className='btn dark';use.textContent='Save as new project with code '+next;
+  use.onclick=function(){
+   if(fm.dataset.saving||!fm.isConnected)return;
+   fm.elements.namedItem('no').value=next;
+   box.innerHTML='';
+   fm.requestSubmit()
+  };
+  box.appendChild(use)
+ }
+ if((kind==='archive'||kind==='deleted')&&projectAllowed(key)){
+  var restore=document.createElement('button');
+  restore.type='button';restore.className='btn light';restore.textContent='Restore original project '+key;
+  restore.onclick=async function(){
+   if(fm.dataset.saving||!fm.isConnected)return;
+   if(!window.VXD){msg.textContent='Confirmation is unavailable. Try again.';return}
+   if(!await VXD.confirm('Restore project '+key+' with its original records? This draft will remain unsaved.'))return;
+   if(!fm.isConnected)return;
+   fm.dataset.saving='1';restore.disabled=true;
+   try{
+    await VX_PD.change(key,'restore');
+    msg.textContent='Original project '+key+' restored. Your draft is still unsaved.';
+    restore.remove()
+   }catch(e){msg.textContent='Restore failed. '+e.message}
+   finally{delete fm.dataset.saving;restore.disabled=false}
+  };
+  box.appendChild(restore)
+ }
+}
 function draw(){var L=list(),opened=PINFO.rows[cur];lastF=document.activeElement;
  sheet.innerHTML='<h3 id="shT">Project information</h3><div class="sb">Same file information Project_information — Project code, people, time, area, facilities and volumes. Changes are saved for all users of this subscription and are used in the dashboard, projects card and all tabs.</div>'+
   '<div class="vxpi"><div class="vxpi-l"><button type="button" class="btn dark" id="piNew">+ New project</button>'+L.map(function(k){var r=PINFO.rows[k];return '<button type="button" class="vxpi-i'+(k===cur?' on':'')+'" data-pi="'+esc2(k)+'"><b dir="ltr">'+esc2(r.no)+'</b> '+esc2(r.name)+'</button>'}).join('')+(L.length?'':'<p class="mut">No project has been registered yet.</p>')+'</div>'+
-  '<form class="vxpi-f" id="piF">'+form(PINFO.rows[cur]||(cur==='new'?{}:{no:cur}))+'<p class="mut" id="piMsg" role="status"></p><div class="ac"><button class="btn dark">Save</button>'+(cur&&cur!=='new'?'<button type="button" class="btn light" id="piDel">Delete this project</button>':'')+'<button type="button" class="btn light" id="piX">Close</button></div></form></div>';
+  '<form class="vxpi-f" id="piF">'+form(PINFO.rows[cur]||(cur==='new'?{no:suggestCode()}:{no:cur}))+'<p class="mut" id="piMsg" role="status"></p><div id="piOptions" class="ac"></div><div class="ac"><button type="submit" class="btn dark">Save</button>'+(cur&&cur!=='new'?'<button type="button" class="btn light" id="piDel">Delete this project</button>':'')+'<button type="button" class="btn light" id="piX">Close</button></div></form></div>';
  sheet.classList.add('on','vxpi-sh');scrim.classList.add('on');
  sheet.querySelectorAll('[data-pi]').forEach(function(b){b.onclick=function(){cur=b.dataset.pi;draw()}});
  $('#piNew').onclick=function(){cur='new';draw();var i=sheet.querySelector('input[name=no]');if(i)i.focus()};
  $('#piX').onclick=function(){sheet.classList.remove('vxpi-sh');closeSheet()};
  var codeInput=sheet.querySelector('input[name=no]');
  if(cur!=='new'&&codeInput)codeInput.readOnly=true;
+ if(codeInput)codeInput.oninput=function(){$('#piOptions').innerHTML='';$('#piMsg').textContent=''};
  if($('#piDel'))$('#piDel').onclick=async function(){
   var code=cur;
   try{
@@ -5468,14 +5533,17 @@ function draw(){var L=list(),opened=PINFO.rows[cur];lastF=document.activeElement
    if(cur===code&&$('#piX'))$('#piX').click()
   }catch(e){if($('#piMsg'))$('#piMsg').textContent='Delete failed. '+e.message}
  };
- $('#piF').onsubmit=function(e){e.preventDefault();var fm=e.target,o={},bad='';F.forEach(function(g){g[1].forEach(function(f){var v=fm.elements.namedItem(f[0]).value;if(f[2]==='n'){v=en(v).replace(/[,٬]/g,'').replace('٫','.');o[f[0]]=v===''?null:(isFinite(+v)?+v:(bad=bad||f[1],null))}else if(f[2]==='d'){var t=dIn(v);if(t===undefined)bad=bad||f[1];o[f[0]]=t||null}else o[f[0]]=v.trim()})});
+ $('#piF').onsubmit=function(e){e.preventDefault();if(e.target.dataset.saving)return;var fm=e.target,o={},bad='';F.forEach(function(g){g[1].forEach(function(f){var v=fm.elements.namedItem(f[0]).value;if(f[2]==='n'){v=en(v).replace(/[,٬]/g,'').replace('٫','.');o[f[0]]=v===''?null:(isFinite(+v)?+v:(bad=bad||f[1],null))}else if(f[2]==='d'){var t=dIn(v);if(t===undefined)bad=bad||f[1];o[f[0]]=t||null}else o[f[0]]=v.trim()})});
   if(bad){$('#piMsg').textContent='Check the value for '+bad+'.';return}if(o.no==null||!o.name){$('#piMsg').textContent='Project code and name are required.';return}
   if(!Number.isSafeInteger(o.no)||o.no<0){$('#piMsg').textContent='Enter a whole numeric project code.';return}
   var key=String(o.no);o.no=key;
   if(cur!=='new')key=o.no=cur;
-  if(ARCH.deleted[key]||ARCH.codes[key]){$('#piMsg').textContent='This code is in Archive or Deleted. Restore it first.';return}
-  if(cur==='new'&&projectRegistry().some(function(x){return x.uid===key&&!PINFO.rows[key]})){$('#piMsg').textContent='This code has a schedule. Open the project to add its information.';return}
-  if(cur!==key&&PINFO.rows[key]){$('#piMsg').textContent='This code is already registered. Select the project to edit it.';return}
+  if(cur==='new'){
+   if(ARCH.deleted[key]||ARCH.codes[key])return showCodeChoice(fm,key,ARCH.deleted[key]?'deleted':'archive');
+   if(PINFO.rows[key]&&!(fm._pending&&fm._pending.key===key))return showCodeChoice(fm,key,'active');
+   if(!PINFO.rows[key]&&projectRegistry().some(function(x){return x.uid===key}))return showCodeChoice(fm,key,'schedule')
+  }
+  $('#piOptions').innerHTML='';
   saveProject(fm,cur,key,o,opened)}}
 async function saveProject(fm,from,key,values,original){
  if(fm.dataset.saving)return;
@@ -5505,13 +5573,22 @@ async function saveProject(fm,from,key,values,original){
     if(!index&&GHS.rt)throw Error('Cannot read the project index. Try again.');
     var status=await VX_CLOUD.getDoc('msp-archive');
     check();
-    if(status&&((status.deleted||{})[key]||(status.codes||{})[key]))throw Error('Project is archived or deleted. Restore it first.');
+
     var latest=await VX_CLOUD.getDoc('msp-pinfo.json');
     check();
     if(latest&&!latest.rows)throw Error('Cannot read project information. Reload and retry.');
     var pending=fm._pending;
     var retry=pending&&pending.tenant===tenant&&pending.key===key&&latest&&
      JSON.stringify(latest.rows[key])===JSON.stringify(pending.row);
+    if(from==='new'){
+     var reserved=Object.assign({},status||{},{rows:latest&&latest.rows,files:index&&index.files||[]});
+     var kind=(reserved.deleted||{})[key]?'deleted':(reserved.codes||{})[key]?'archive':
+      latest&&latest.rows[key]&&!retry?'active':reserved.files.some(function(c){return String(c)===key})?'schedule':'';
+     if(kind){
+      if(status)applyArchive(status);
+      var err=Error('Project code is already reserved.');err.kind=kind;err.reserved=reserved;throw err
+     }
+    }else if(status&&((status.deleted||{})[key]||(status.codes||{})[key]))throw Error('Project is archived or deleted. Restore it first.');
     var next=retry?Object.assign({},latest,{rows:Object.assign({},latest.rows),t:Date.now()}):prepare(latest||(tenant?{rows:{}}:PINFO));
     if(retry)next.rows[key]=Object.assign({},pending.row,values);
     fm._pending={tenant:tenant,key:key,row:next.rows[key]};
@@ -5530,9 +5607,13 @@ async function saveProject(fm,from,key,values,original){
    try{if(await storePush('project-info')===false||GHS.err)throw Error(GHS.err||'Storage is unavailable. Check your connection and try again.')}
    catch(err){PINFO=previous;throw err}
   }
- }catch(err){msg.textContent='Save not confirmed. '+err.message;return}
+ }catch(err){
+  if(err.kind&&fm.isConnected)showCodeChoice(fm,key,err.kind,err.reserved);
+  else msg.textContent='Save not confirmed. '+(err.conflict?'Project data changed. Try saving again.':err.message);
+  return
+ }
  finally{delete fm.dataset.saving;controls.forEach(function(el){el.disabled=false})}
- await kvSet('pinfo',PINFO);PXSIG='~';SSIG='~';realSet(true);if(GH_ON)ghostSet(false);
+ delete fm._pending;await kvSet('pinfo',PINFO);PXSIG='~';SSIG='~';realSet(true);if(GH_ON)ghostSet(false);
  if(fm.isConnected&&sheet.classList.contains('on')){cur=key;draw();$('#piMsg').textContent='Project '+key+' saved.'}
  if(window.VXPDATA){try{syncPX()}catch(e){}VXPDATA.selectSaved(key)}
 }

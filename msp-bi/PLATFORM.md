@@ -166,3 +166,6 @@ Project data normalizes Persian and Arabic numeric input. Manual cloud saves upd
 
 ## Project data and archive (4.2.2)
 Project data owns Active, Archive and Deleted. A confirmed deletion is recoverable. The subscription's msp-archive document stores separate codes and deleted maps. Keep project codes reserved and linked files, information and schedules intact. Restore returns the original project to Active. Both the project information and status editors check document versions on supported cloud servers. Delay records use project IDs and only fall back to unique exact names. Run node msp-bi/tests/project-registration.cjs for offline regression coverage.
+
+## Reserved project codes (4.2.3)
+New project forms suggest an unused code. A collision offers a separate submit action that changes only the draft code. Archived and deleted codes also offer confirmed restoration of the original project without applying the new draft. The cloud save checks the latest index, status and information documents before committing.

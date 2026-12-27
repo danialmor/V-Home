@@ -36,19 +36,15 @@ vm.runInNewContext(part('async function writeScheduleIndex','function storePush(
  const pending=ctx.writeScheduleIndex('upload',['2000']);tenant='other';
  await assert.rejects(pending,/Workspace changed/);
  assert.equal(writes,1);
- // Run the actual tab wrapper without relying on titles or a translator.
- const node=()=>({style:{},classList:{add(){}}});
- const left=node(),right=node(),grid=node(),templates=node(),tiles=node(),cards=node(),callbacks=[];
- left.parentElement=right.parentElement=grid;
- const items={'.dcgrid > .dcl':left,'.dcgrid > .dcr':right,'#vxTpl':templates,'.uptiles':tiles,'.upprj':cards};
- const body={...node(),dataset:{},children:[],querySelector:q=>items[q]};
- const ui={FT_:{tab:'st'},renderFiles(){left.style.display=right.style.display=''},$:q=>q==='#fiBody'?body:null,setTimeout:f=>callbacks.push(f)};
- vm.runInNewContext(part('(function(){var _rf=renderFiles;', '/* VX-056 full data access'),ui);
- for(const view of ['st','dc','st','st']){
-  ui.FT_.tab=view;ui.renderFiles();callbacks.splice(0).reverse().forEach(fn=>fn());
-  assert.equal(body.dataset.fv,view);assert.equal(left.style.display,view==='st'?'none':'');
-  assert.equal(right.style.display,view==='st'?'':'none');assert.equal(cards.style.display,left.style.display)
+ const body={dataset:{},classList:{add(){}}},tabs={},seen=[];
+ const ui={FT_:{},$:q=>q==='#fiBody'?body:q==='#fiTabs'?tabs:{},window:{VX_CLOUD:{on:true}},VX_CLOUD:{on:true},fiBtns(){},fitBoxes(){},dcBadges(){},srvVerify(){},bindChooser(){},vxDocsLoad(){}};
+ const routes={dc:'uploadChooser',st:'renderDC',extra:'pluginDetails',docs:'vxDocsUI',rpt:'renderFilesRpt',mpp:'mppCard',delays:'renderDelays',history:'renderHistory',guide:'renderGuide'};
+ for(const fn of Object.values(routes))ui[fn]=()=>seen.push(fn);
+ vm.runInNewContext(part('function renderFiles(){',"document.addEventListener('click'"),ui);
+ for(const view of [...Object.keys(routes),'dc','st']){
+  ui.FT_.tab=view;ui.renderFiles();
+  assert.equal(body.dataset.fv,view);assert.deepEqual(seen.splice(0),[routes[view]]);
+  assert.equal(tabs.innerHTML.match(/aria-pressed="true"/g).length,1)
  }
- assert(html.includes('#fiBody[data-fv="st"] .dcgrid > :not(.dcr)'));
  console.log('PASS: subtab isolation, schedule index, verification, stale responses, workspace changes')
 })();

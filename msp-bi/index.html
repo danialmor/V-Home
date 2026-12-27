@@ -1573,29 +1573,30 @@ function projectIdentity(source,projects,current){return new Promise(resolve=>{c
  const uid=String(current?.sourceId||live?.ProjectId||'');const ub=el('div');ub.className='vxpl-uid';const ut=el('div');ut.append(el('small','Project technical ID (UUID)'));const uv=el('div');uv.className='vxpl-uidv';const code0=el('code',uid||'The plugin has not sent an ID');code0.dir='ltr';const cp=el('button');cp.type='button';cp.className='vxpl-cp';cp.setAttribute('aria-label','Copy ID');cp.append(ic('copy'));cp.disabled=!uid;cp.onclick=()=>{navigator.clipboard?.writeText(uid).then(()=>{cp.classList.add('ok');setTimeout(()=>cp.classList.remove('ok'),1200)})};uv.append(code0,cp);ut.append(uv);const fp0=ic('finger');ub.append(ut,fp0);
  body.append(src,ub);
  const fields={};const fld=(k,lab,icn,req,ltr)=>{const l=el('label');l.className='vxpl-f';const t=el('span');t.append(ic(icn),el('span',lab));if(req){const r=el('b','*');r.className='req';t.append(r)}const i=el('input');i.name=k;i.maxLength=k==='code'?24:k==='short'?12:120;i.autocomplete='off';if(ltr)i.dir='ltr';i.value=current?.identity?.[k]||(k==='display'&&!current?String(source||'').replace(/\.mpp$/i,''):'');l.append(t,i);fields[k]=i;return l};
- const row=el('div');row.className='vxpl-f2';row.append(fld('code','Unique project code','hash',1,1),fld('short','Abbreviation','tag',0,1));
- body.append(fld('display','نام پروژه','building',1),row,fld('manager','Project manager','user'));
+ const row=el('div');row.className='vxpl-f2';row.append(fld('code','Registered project code','hash',1,1),fld('short','Abbreviation','tag',0,1));
+ body.append(fld('display','Plugin display name','building',1),row,fld('manager','Project manager','user'));
  const cl=el('div');cl.className='vxpl-f';const ct=el('span');ct.append(ic('palette'),el('span','Custom project color'));cl.append(ct);const sw=el('div');sw.className='vxpl-sw';sw.setAttribute('role','radiogroup');sw.setAttribute('aria-label','Project color');let color=current?.identity?.color||'#2f78c4';const COL=['#64748b','#06b6d4','#2f78c4','#84cc16','#f59e0b','#ef4444','#ec4899','#8b5cf6'];if(!COL.includes(color))COL.unshift(color);COL.forEach(c=>{const b=el('button');b.type='button';b.style.background=c;b.setAttribute('role','radio');b.setAttribute('aria-label','Colour '+c);const on=()=>{sw.querySelectorAll('button').forEach(z=>z.setAttribute('aria-checked','false'));b.setAttribute('aria-checked','true');color=c};b.onclick=on;if(c===color)setTimeout(on);sw.append(b)});cl.append(sw);body.append(cl);
  const msg=el('p');msg.className='vxpl-err';msg.setAttribute('role','alert');body.append(msg);
  const ft=el('footer');const ok=el('button');ok.type='submit';ok.className='vxpl-btn pri big';ok.append(ic('check'),el('span',current?'Save changes':'Register and connect to the dashboard'));const cancel=el('button');cancel.type='button';cancel.className='vxpl-btn ghost big';cancel.append(ic('x'),el('span','Cancel'));ft.append(ok,cancel);
  f.append(hd,body,ft);let result=null;
- f.onsubmit=e=>{e.preventDefault();const m=Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,i.value.trim()]));m.code=m.code.replace(/\s+/g,'-').toUpperCase();m.short=m.short.toUpperCase();m.color=color;fields.code.value=m.code;
+ f.onsubmit=e=>{e.preventDefault();const m=Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,i.value.trim()]));m.code=m.code.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15));m.short=m.short.toUpperCase();m.color=color;fields.code.value=m.code;
   const dup=projects.find(p=>p.id!==current?.id&&String(p.identity?.code||'').trim().toUpperCase()===m.code);
-  let bad=null;if(!m.display)bad=[fields.display,'Enter the name of the project.'];else if(!m.code)bad=[fields.code,'Enter the unique code of the project.'];else if(!/^[A-Z0-9][A-Z0-9_-]{1,23}$/.test(m.code))bad=[fields.code,'Code only English letters, numbers, - and _ (2 to 24 characters).'];else if(dup)bad=[fields.code,'This code for «'+(dup.identity?.display||dup.name)+'» registered; Choose another code.'];
+  let bad=null;if(!m.display)bad=[fields.display,'Enter the name of the project.'];else if(!m.code)bad=[fields.code,'Enter the unique code of the project.'];else if(!/^\d{3,6}$/.test(m.code))bad=[fields.code,'Use the 3 to 6 digit code from Project data.'];else if(dup)bad=[fields.code,'This code for «'+(dup.identity?.display||dup.name)+'» registered; Choose another code.'];
+  if(!bad&&window.VX_PD&&!VX_PD.excelReady(m.code))bad=[fields.code,'Choose a registered code with an Excel schedule in Upload first.'];
   Object.values(fields).forEach(i=>i.removeAttribute('aria-invalid'));if(bad){msg.textContent=bad[1];bad[0].setAttribute('aria-invalid','true');bad[0].focus();return}result=m;d.close()};
  cancel.onclick=x.onclick=()=>d.close();d.addEventListener('close',()=>{d.remove();resolve(result)},{once:true});document.body.append(d);d.showModal();setTimeout(()=>(current?fields.display:fields.code).focus(),30)})}
 
 const IDK=sn=>'vxplIdn:'+sessionScope()+':'+String(sn&&(sn.ProjectId||keyOf(sn))||'').toLowerCase(),idnGet=sn=>{try{return JSON.parse(localStorage.getItem(IDK(sn))||'null')}catch(e){return null}},idnPut=(sn,v)=>{try{v?localStorage.setItem(IDK(sn),JSON.stringify(v)):localStorage.removeItem(IDK(sn))}catch(e){}};
 async function upload(sn,step,progress){step=step||(()=>{});progress=progress||(()=>{});step('Checking the project list…');const idx=await REPO.index(true),k=keyOf(sn);if(!k)throw Error('Name of the project Snapshot is not');const h=await fp(sn),old=idx.projects.find(x=>matchProject(x,sn));if(old&&old.versions[0]&&old.versions[0].hash===h&&(!sn.ProjectId||old.sourceId)){progress(1,1,true);return old;}
- const identity=old?.identity||null;step('Uploading the schedule file…');
+ const identity=old?.identity||idnGet(sn)||null;step('Uploading the schedule file…');
  const id=old?old.id:('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),ts=Date.now(),file=id+'-'+ts+'.json',body=JSON.stringify(sn);
  const payload=new File([body],file,{type:'application/json'});progress(0,payload.size);await VX_CLOUD.putFileP(REPO.site(),payload,(loaded,total)=>progress(loaded,total));
  let who='';try{who=JSON.parse(localStorage.getItem('vxSess')||'{}').u||''}catch(e){}
  const tasks=(sn.Tasks||[]).length,v={t:ts,hash:h,file,size:body.length,tasks,by:who,plugin:sn.PluginVersion||''};
  const ent={id,key:k,identity,sourceId:sn.ProjectId||old?.sourceId||null,name:String(sn.Name||k),start:sn.Extra&&sn.Extra.Start||null,finish:sn.Extra&&sn.Extra.Finish||null,status:sn.Extra&&sn.Extra.StatusDate||null,tasks,resources:(sn.Resources||[]).length,uploadedAt:ts,by:who,versions:[v].concat(old?old.versions:[]).slice(0,20)};
- step('Saving the project…');let last;for(let i=0;i<4;i++){try{const cur=i?await REPO.index(true):idx;await REPO.save({t:cur.t,projects:cur.projects.filter(x=>x.id!==id).concat({...ent,identity:cur.projects.find(x=>x.id===id)?.identity||ent.identity})});last=null;break}catch(e){last=e;await new Promise(r=>setTimeout(r,400*(i+1)))}}if(last)throw last;
+ step('Saving the project…');let last;for(let i=0;i<4;i++){try{const cur=i?await REPO.index(true):idx;await REPO.save({...cur,t:cur.t,projects:cur.projects.filter(x=>x.id!==id).concat({...ent,link:cur.projects.find(x=>x.id===id)?.link,identity:cur.projects.find(x=>x.id===id)?.identity||ent.identity})});last=null;break}catch(e){last=e;await new Promise(r=>setTimeout(r,400*(i+1)))}}if(last)throw last;
  const chk=await REPO.index(true);if(!chk.projects.some(x=>x.id===id&&x.versions?.some(v=>v.file===file)))throw Error('Failed to verify save on server; Try uploading again.');step('Uploaded ✓');progress(1,1,true);return ent}
-async function saveProjectDetails(sn){const idx=await REPO.index(true),old=idx.projects.find(p=>matchProject(p,sn)),draft=idnGet(sn);const current=old||{id:null,sourceId:sn.ProjectId||null,identity:draft||{display:String(sn.Name||'').replace(/\.mpp$/i,'')}};const identity=await projectIdentity(sn.Name,idx.projects,draft?{...current,identity:draft}:current);if(!identity)return false;idnPut(sn,identity);for(let n=0;n<4;n++){const fresh=await REPO.index(true),existing=fresh.projects.find(p=>matchProject(p,sn));if(fresh.projects.some(p=>p.id!==existing?.id&&String(p.identity?.code||'').toUpperCase()===identity.code))throw Error('The project code is duplicated.');const ent=existing?{...existing,identity}:{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),key:keyOf(sn),sourceId:sn.ProjectId||null,name:String(sn.Name||''),identity,tasks:sn.Tasks?.length??null,versions:[],uploadedAt:null};try{await REPO.save({t:fresh.t,projects:fresh.projects.filter(p=>p.id!==ent.id).concat(ent)});const chk=await REPO.index(true);if(!chk.projects.some(p=>p.id===ent.id&&p.identity?.code===identity.code&&p.identity?.display===identity.display))throw Error('Failed to save profile.');idnPut(sn,null);return true}catch(e){if(n===3)throw e;await new Promise(r=>setTimeout(r,400*(n+1)))}}}
+async function saveProjectDetails(sn){const idx=await REPO.index(true),old=idx.projects.find(p=>matchProject(p,sn)),draft=idnGet(sn);const current=old||{id:null,sourceId:sn.ProjectId||null,identity:draft||{display:String(sn.Name||'').replace(/\.mpp$/i,'')}};const identity=await projectIdentity(sn.Name,idx.projects,draft?{...current,identity:draft}:current);if(!identity)return false;idnPut(sn,identity);for(let n=0;n<4;n++){const fresh=await REPO.index(true),existing=fresh.projects.find(p=>matchProject(p,sn));if(fresh.projects.some(p=>p.id!==existing?.id&&String(p.identity?.code||'').toUpperCase()===identity.code))throw Error('The project code is duplicated.');const ent=existing?{...existing,identity,link:identity.code}:{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),key:keyOf(sn),sourceId:sn.ProjectId||null,name:String(sn.Name||''),identity,tasks:sn.Tasks?.length??null,versions:[],uploadedAt:null};try{await REPO.save({...fresh,t:fresh.t,projects:fresh.projects.filter(p=>p.id!==ent.id).concat(ent)});const chk=await REPO.index(true);if(!chk.projects.some(p=>p.id===ent.id&&p.identity?.code===identity.code&&p.identity?.display===identity.display))throw Error('Failed to save profile.');idnPut(sn,null);return true}catch(e){if(n===3)throw e;await new Promise(r=>setTimeout(r,400*(n+1)))}}}
 async function openVersion(pr,v){v=v||pr.versions[0];const r=await fetch(VX_CLOUD.fileUrl(REPO.site(),v.file)+'?t='+v.t,{cache:'no-store'});if(!r.ok)throw Error('Version file not found ('+r.status+')');return r.json()}
 const BADGE={ok:['✓','loaded','#1b6f52'],none:['✗','Not uploaded','#d6473b'],changed:['!','Changed — New version not uploaded','#c98a12'],busy:['…','Checking','#2f78c4']};
 function badge(st,extra){const b=BADGE[st]||BADGE.busy,e=el('span');e.className='vxpl-up';e.style.cssText='display:inline-flex;align-items:center;gap:6px;font-weight:600;color:'+b[2];const i=el('span',b[0]);i.setAttribute('aria-hidden','true');i.style.cssText='width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;background:'+b[2];e.append(i,el('span',b[1]+(extra||'')));return e}
@@ -1648,7 +1649,7 @@ function repoUI(){const msg=el('p');msg.className='vxpl-msg';msg.setAttribute('r
    const vs=el('select');vs.className='vxpl-ver';vs.setAttribute('aria-label','Select version');(pr.versions||[]).forEach((v,i)=>vs.append(new Option('v'+fa((pr.versions.length-i))+'.0 · '+new Date(v.t).toLocaleString('fa-IR')+(v.tasks!=null?' · '+fa(v.tasks)+' فعالیت':''),String(i))));
    const open=async(i)=>{msg.textContent='Opening…';msg.dataset.k='';try{const scopeAtOpen=sessionScope(),request=++openRequest,v=pr.versions[i||0],snapshot=await openVersion(pr,v);if(request!==openRequest||!msg.isConnected||sessionScope()!==scopeAtOpen)return;data=snapshot;reportVersion={stamp:v.t,name:idn.display||pr.name};selected=pr.id;if(window.VXPC_ANALYSIS)window.VXPC_ANALYSIS()}catch(e){msg.textContent='Error: '+e.message;msg.dataset.k='err'}};
    const edit=async()=>{try{const fresh=await REPO.index(true),cur=fresh.projects.find(x=>x.id===pr.id);if(!cur)return;if(await saveProjectDetails({ProjectId:cur.sourceId,Name:cur.name}))render()}catch(e){msg.textContent=e.message;msg.dataset.k='err'}};
-   const del=async()=>{if(!confirm('«'+(idn.display||pr.name)+'» And delete all its versions from the repository of this subscription?'))return;try{const i2=await REPO.index(true);await REPO.save({t:i2.t,projects:i2.projects.filter(x=>x.id!==pr.id)});(pr.versions||[]).forEach(v=>VX_CLOUD.delFile(REPO.site(),v.file).catch(()=>{}));if(selected===pr.id){selected=null;data=live}render();checkLive()}catch(e){msg.textContent='Error: '+e.message;msg.dataset.k='err'}};
+   const del=async()=>{if(!confirm('«'+(idn.display||pr.name)+'» And delete all its versions from the repository of this subscription?'))return;try{const i2=await REPO.index(true);await REPO.save({...i2,t:i2.t,projects:i2.projects.filter(x=>x.id!==pr.id)});(pr.versions||[]).forEach(v=>VX_CLOUD.delFile(REPO.site(),v.file).catch(()=>{}));if(selected===pr.id){selected=null;data=live}render();checkLive()}catch(e){msg.textContent='Error: '+e.message;msg.dataset.k='err'}};
    const main=el('button');main.type='button';if(need){main.className='vxpl-btn out';main.append(ic('gear'),el('span','Complete setup'));main.onclick=edit}else{main.className='vxpl-btn pri';main.append(ic('chart'),el('span',selected===pr.id?'is open':'Open Dashboard'));main.onclick=()=>open(0)}
    const more=el('button');more.type='button';more.className='vxpl-more';more.setAttribute('aria-label','More options');more.setAttribute('aria-haspopup','menu');more.append(ic('dots'));
    const localRow=localRows.find(x=>matchProject(pr,{ProjectId:x.id,Name:x.name}));const items=()=>['پروژه: '+(idn.display||pr.name),...(localRow?[['Download and upload the new version',async()=>{try{const sn=await window.VXPL_LOCAL.select(localRow.id);if(!sn)throw Error('Failed to receive the project');await upload(sn,t=>msg.textContent=t,meter.set);render();checkLive()}catch(e){msg.textContent=e.message;msg.dataset.k='err'}}]]:[]),...(v0?[['Open Dashboard and Analytics',()=>open(0)]]:[]),[need?'Complete settings (name and code)…':'Edit name, code, and color…',edit],['Versions',null,{sub:(pr.versions||[]).map((v,i)=>['v'+fa(pr.versions.length-i)+'.0 · '+new Date(v.t).toLocaleDateString('fa-IR'),()=>open(i),{on:i===0}])}],...(idn.code?[['Copy project code',()=>navigator.clipboard&&navigator.clipboard.writeText(idn.code)]]:[]),['Copy source file name',()=>navigator.clipboard&&navigator.clipboard.writeText(pr.name||'')],'-',['Delete from the repository…',del,{danger:1}]];
@@ -1790,8 +1791,8 @@ setTimeout(()=>{if(!live)checkLive()},2500);window.addEventListener('vxpl-clear'
 <div class="rise" style="--i:1;margin-top:var(--s4)" id="upBody"></div>
 </section>
 <section class="view" id="v-files" aria-label="Upload project file">
-<div class="wkbar rise" style="--i:0"><h1 class="wkt">Upload and data center</h1><div class="wkst" id="fiStats"></div><div class="seg2" id="fiTabs" role="group" aria-label="Upload section"></div><span class="sp"></span><button type="button" class="btn light fiexp" id="fiExpAll" hidden>Export all projects (HTML)</button><button type="button" class="btn dark fiexp" id="fiExp" hidden>Export this project as HTML</button></div>
-<div class="rise fi-wrap" style="--i:1;margin-top:var(--s4)" id="fiBody"></div><style>#fiBody .dtw,#fiBody .upgs{max-height:none!important;height:auto!important;overflow-y:visible!important}#fiBody .dtw{overflow-x:auto!important}#fiBody .upgs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}#fiBody .upgs>small{grid-column:1/-1}#fiBody .upgs .upg{margin:0!important;min-width:0}#fiBody .upgs .upg summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:1.5}#fiBody .upgs .upg .upl{max-height:220px;overflow:auto}#fiBody .upgs .upg .upl>div{display:flex;gap:6px;align-items:center}#fiBody .upgs .upg .upl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:1100px){#fiBody .upgs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){#fiBody .upgs{grid-template-columns:1fr}}</style>
+<div class="wkbar rise" style="--i:0"><h1 class="wkt">Upload</h1><div class="wkst" id="fiStats"></div><div class="seg2" id="fiTabs" role="group" aria-label="Upload section"></div><span class="sp"></span><button type="button" class="btn light fiexp" id="fiExpAll" hidden>Export all projects (HTML)</button><button type="button" class="btn dark fiexp" id="fiExp" hidden>Export this project as HTML</button></div>
+<div class="rise fi-wrap" style="--i:1;margin-top:var(--s4)" id="fiBody"></div><style>#fiBody .dtw,#fiBody .upgs{max-height:none!important;height:auto!important;overflow-y:visible!important}#fiBody .dtw{overflow-x:auto!important}#fiBody .upgs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}#fiBody .upgs>small{grid-column:1/-1}#fiBody .upgs .upg{margin:0!important;min-width:0}#fiBody .upgs .upg summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;line-height:1.5}#fiBody .upgs .upg .upl{max-height:220px;overflow:auto}#fiBody .upgs .upg .upl>div{display:flex;gap:6px;align-items:center}#fiBody .upgs .upg .upl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:1100px){#fiBody .upgs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){#fiBody .upgs{grid-template-columns:1fr}}</style><style>#v-files .wkbar{flex-wrap:wrap}#fiTabs{min-width:0;max-width:100%;overflow-x:auto;flex-wrap:nowrap;order:20;flex-basis:100%}#fiTabs button{flex:none;min-height:38px}#fiBody.vxup>.card{grid-column:1/-1}#fiBody .pflow{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-block:14px}#fiBody .pflow label{display:grid;gap:5px;max-width:100%;font-size:13px}#fiBody .pflow :is(select,input){color:var(--ink);background:var(--glass2);border:1px solid var(--line2);border-radius:var(--rad);font:inherit;min-height:40px;padding-inline:12px;max-width:100%}#fiBody #dcDz{min-height:140px}#fiBody li{line-height:1.9}</style>
 </section>
 <section class="view" id="v-info" aria-label="Additional Information">
 <div class="wkbar rise" style="--i:0"><h1 class="wkt">Additional Information</h1><div class="wkst" id="inStats"></div><span class="sp"></span><div class="seg" id="segI" role="group" aria-label="Information view"><span class="knob"></span><button type="button" aria-pressed="true" data-i="cards">Project cards</button><button type="button" aria-pressed="false" data-i="map">🗺️ Map</button></div></div>
@@ -2019,7 +2020,7 @@ function refreshProjects(){
  SSIG=PXSIG='~';
  try{syncPX();gsPill();RL.home=RL.plan=''}catch(e){}
  if(window.VXPDATA)VXPDATA.render();
- if(cur==='files')dcSoft();
+ if(cur==='files'){dcSoft();if(['extra','rpt','docs','mpp','history'].includes(FT_.tab))renderFiles()}
  if(cur==='sched')renderSched()
 }
 function applyArchive(doc){
@@ -2072,7 +2073,7 @@ var FP0={m:null,busy:false};(function(){try{FP0.m=JSON.parse(localStorage.getIte
 async function fp0Load(){if(FP0.busy||FP0.done||!window.VX_CLOUD)return;FP0.busy=true;try{var L=await VX_CLOUD.listFiles('msp-bi'),first={};(L||[]).forEach(function(x){var m=String(x.name).match(/^(\d{3,6})[_-](\d{4}-\d{2}-\d{2})\.xlsx$/i);if(m&&(!first[m[1]]||m[2]<first[m[1]].d))first[m[1]]={d:m[2],n:x.name}});
  var got=0;for(var c in first){if(FP0.m[c]&&FP0.m[c].__f===first[c].n)continue;try{var r=await fetch(VX_CLOUD.fileUrl('msp-bi',first[c].n),{cache:'force-cache'});if(!r.ok)continue;var sh=await readXlsx(await r.arrayBuffer()),T=null;for(var k=0;k<sh.length&&!T;k++){try{T=normRows(sh[k].rows)}catch(e){}}if(!T)continue;var mp={__f:first[c].n};(T.tasks||T).forEach(function(t){if(t.w!=null&&t.f){mp[String(t.w)]=t.f;if(t.s)mp['s'+t.w]=t.s}});mp.__d=first[c].d;FP0.m[c]=mp;got++}catch(e){}}
  FP0.done=true;if(got){try{localStorage.setItem('vxFP0',JSON.stringify(FP0.m))}catch(e){}try{window.VXBASE&&VXBASE.push()}catch(e){}SSIG='~';if(cur==='sched')try{renderSched()}catch(e){}}}catch(e){}FP0.busy=false}
-var _dPraw=dProjects;dProjects=function(){var L=_dPraw();return L.filter(function(p){return projectAllowed(p.code)&&!ARCH.deleted[p.code]&&(ARCH.show||!ARCH.codes[p.code])})};
+var _dPraw=dProjects;dProjects=function(){var L=_dPraw();return L.filter(function(p){return (GH_ON||!!PINFO.rows[p.code])&&projectAllowed(p.code)&&!ARCH.deleted[p.code]&&(ARCH.show||!ARCH.codes[p.code])})};
 function syncS(){var L=[];try{if(!GH_ON)L=dProjects().filter(function(p){return p.src==='local'||p.src==='server'}).map(function(p){return [p,dGetP(p.code)]}).filter(function(x){return x[1]&&x[1].tasks&&x[1].tasks.length})}catch(e){L=[]}
  var sig=L.map(function(x){return x[0].code+':'+x[1].snap+':'+x[1].tasks.length+':'+x[0].fa}).join('|');if(sig===SSIG)return SREAL;SSIG=sig;if(!S0)S0=S.slice();S.length=0;Object.keys(open).forEach(function(k){delete open[k]});
  if(!L.length){S0.forEach(function(o){S.push(o)});S.forEach(function(o){if(o.kids.length&&(o.l<=1||S.indexOf(o)<30))open[o.id]=true});SREAL=false;return false}
@@ -2725,7 +2726,7 @@ applyDS();
 
 // ═════ Upload project file, diagrams and output HTML (3.17.0) ═════
 var FILES=[],fSel=0,DLP=null,HIST={};
-window.__vxUploadedProjects=function(){if(typeof GH_ON!=='undefined'&&GH_ON)return [];return FILES.map(function(P){function dt(v){return v&&Number.isFinite(+v)?new Date(+v).toISOString().slice(0,10):null}return {id:'upload-'+P.code,name:P.name||P.file,source:'The loaded dashboard app',snapshot:{Name:P.name,Tasks:P.tasks.map(function(t){return {Wbs:t.w,Name:t.n,Summary:!!t.sum,Start:dt(t.s),Finish:dt(t.f),BaselineStart:dt(t.bs),BaselineFinish:dt(t.bf),PercentComplete:t.p,Critical:t.crit,Cost:t.co,BaselineCost:t.bc,ActualCost:t.ac,BCWP:t.bp,BCWS:t.bw,ACWP:t.ac,SPI:t.sp,CPI:t.cp}})}}})};
+window.__vxUploadedProjects=function(){if(typeof GH_ON!=='undefined'&&GH_ON||!PINFO||!ARCH)return [];return activeFiles().map(function(P){function dt(v){return v&&Number.isFinite(+v)?new Date(+v).toISOString().slice(0,10):null}return {id:'upload-'+P.code,name:PINFO.rows[P.code].name||P.file,source:'Excel schedule',snapshot:{Name:PINFO.rows[P.code].name,Tasks:P.tasks.map(function(t){return {Wbs:t.w,Name:t.n,Summary:!!t.sum,Start:dt(t.s),Finish:dt(t.f),BaselineStart:dt(t.bs),BaselineFinish:dt(t.bf),PercentComplete:t.p,Critical:t.crit,Cost:t.co,BaselineCost:t.bc,ActualCost:t.ac,BCWP:t.bp,BCWS:t.bw,ACWP:t.ac,SPI:t.sp,CPI:t.cp}})}}})};
 
 var COLMAP={wbs:['wbs','کد wbs','کد'],n:['name','task name','نام','Activity name','عنوان'],sum:['summary','خلاصه'],s:['start','شروع','تاریخ شروع'],f:['finish','end','پایان','تاریخ پایان'],bs:['baseline start','Baseline start'],bf:['baseline finish','Baseline finish'],p:['% complete','percent complete','درصد پیشرفت','% تکمیل'],wt:['weight factor','وزن','weight'],crit:['critical','بحرانی'],lv:['outline level'],res:['resource names','منابع'],pred:['predecessors','پیشنیاز'],du:['duration','مدت','مدت زمان'],stat:['status'],sl:['total slack'],cost:['cost'],bcost:['baseline cost'],acwp:['acwp'],bcwp:['bcwp'],bcws:['bcws'],eac:['eac'],wplan:['weight plan'],wact:['weight act'],spi:['spi'],cpi:['cpi']};function sd(v){if(v==null)return null;var m=String(v).match(/-?[\d.]+/);return m?parseFloat(m[0]):null}
 /* VX-167 calendar per subscription: one switch here (Gregorian → no conversion) */function g2j(gy,gm,gd){if(window.VX_CAL==='greg')return [gy,gm,gd];return g2j0(gy,gm,gd)}function g2j0(gy,gm,gd){var gdm=[0,31,59,90,120,151,181,212,243,273,304,334],gy2=gm>2?gy+1:gy,days=355666+365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)+gd+gdm[gm-1],jy=-1595+33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}var jm=days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30),jd=1+(days<186?days%31:(days-186)%30);return[jy,jm,jd]}
@@ -2800,20 +2801,21 @@ function repHTML(P,A){var d=Math.round((P.f-P.s)/864e5),left=Math.max(0,Math.rou
  +'<div class="g3"><div class="cd2"><h3>Latecomers</h3>'+tblHTML(A.late,A,'late')+'</div><div class="cd2"><h3>start at 30 days Upcoming</h3>'+tblHTML(A.up,A)+'</div><div class="cd2"><h3>Ahead crises</h3>'+tblHTML(A.cr,A)+'</div></div></div>'}
 var REPCSS=r2();function r2(){return '.rp{display:grid;gap:12px}.rp .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.rp .k{background:var(--glass2);border:1px solid var(--line);border-radius:var(--r-m);padding:10px 12px}.rp .k small{display:block;color:var(--muted);font-size:11px}.rp .k b{font-size:19px;font-weight:600}.rp .cd2{background:var(--glass2);border:1px solid var(--line);border-radius:var(--r-l);padding:14px;min-width:0}.rp .cd2 h3{margin:0 0 8px;font-size:14px;font-weight:600}.rp .cd2 h3 small{color:var(--muted);font-weight:400;font-size:11px;margin-inline-start:6px}.rp .g2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.rp .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rp svg{display:block;width:100%;height:auto}.rp .gl2{stroke:var(--line);stroke-dasharray:1 5}.rp .ax2{fill:var(--muted);font-size:10px}.rp .sc-plan{fill:none;stroke:var(--brand);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rp .sc-base{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:4 4}.rp .sc-today{stroke:var(--yellow);stroke-width:1.2}.rp .sc-act{fill:#fff;stroke:var(--red);stroke-width:2.2}.rp .sc-pdot{fill:var(--brand)}.rp .lg2{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}.rp .lg2 i{display:inline-block;width:14px;height:0;border-top:2px solid var(--brand);vertical-align:middle;margin-inline-end:5px}.rp .lg2 .sc-base-i{border-top:2px dashed var(--muted)}.rp .lg2 .sc-act-i{width:8px;height:8px;border:2px solid var(--red);border-radius:50%}.rp .dnw{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.rp .dnw svg{width:130px}.rp .dn-n{font-size:26px;font-weight:600;fill:var(--ink)}.rp .dnl{display:grid;gap:6px;font-size:12px}.rp .dnl i{display:inline-block;width:10px;height:10px;border-radius:var(--r-xs);margin-inline-end:6px}.rp .gbs{display:grid;gap:7px;max-height:300px;overflow-y:auto;padding-inline-end:4px}.rp .gb3{display:grid;grid-template-columns:minmax(80px,34%) 1fr auto;gap:8px;align-items:center;font-size:11.5px}.rp .gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp .tk{position:relative;height:8px;border-radius:var(--r-p);background:var(--line)}.rp .tk i{position:absolute;top:0;bottom:0;inset-inline-start:0;border-radius:var(--r-p)}.rp .tk .pl{background:color-mix(in srgb,var(--blue) 35%,transparent)}.rp .tk .ac{background:var(--brand);height:50%;top:25%}.rp .gv{color:var(--muted);font-size:10.5px;white-space:nowrap}.rp .gt{position:relative;display:grid;gap:6px;max-height:300px;overflow-y:auto}.rp .gtr{display:grid;grid-template-columns:34% 1fr;gap:8px;align-items:center;font-size:11.5px}.rp .gtk{position:relative;height:12px;background:var(--line);border-radius:var(--r-p)}.rp .gb4{position:absolute;top:1px;bottom:1px;border-radius:var(--r-p);background:color-mix(in srgb,var(--brand) 30%,transparent);overflow:hidden}.rp .gb4 b{position:absolute;inset-block:0;inset-inline-start:0;background:var(--brand);display:block}.rp .gtl{position:absolute;top:0;bottom:0;width:1.5px;background:var(--yellow);pointer-events:none}.rp .ld{fill:color-mix(in srgb,var(--brand) 45%,transparent)}.rp .ld-cur{fill:var(--brand)}.rp .tb{width:100%;border-collapse:collapse;font-size:11px}.rp .tb th{text-align:start;color:var(--muted);font-weight:500;padding:3px 4px;border-bottom:1px solid var(--line)}.rp .tb td{padding:4px;border-bottom:1px solid var(--line);vertical-align:top}.rp .tb .rd{color:var(--red);font-weight:600}.rp .mu{color:var(--muted);font-size:12px;margin:0}@media(max-width:900px){.rp .g2,.rp .g3{grid-template-columns:minmax(0,1fr)}.rp .kp{grid-template-columns:repeat(2,minmax(0,1fr))}}'}
 // ───── user environment
-async function loadFiles(list){var ok=0;for(var i=0;i<list.length;i++){var f=list[i],ext=f.name.split('.').pop().toLowerCase();try{var T=null;if(ext==='xlsx'){var sh=await readXlsx(await f.arrayBuffer()),err=null;for(var k=0;k<sh.length&&!T;k++){try{T=normRows(sh[k].rows)}catch(e){err=e}}if(!T)throw err||new Error('No sheet found')}else if(ext==='csv'||ext==='txt'||ext==='tsv')T=normRows(parseCsv(await f.text()));else if(ext==='xml')T=readMspXml(await f.text());else throw new Error('The format is not supported (xlsx، csv or xml project)');addP(dashMeta(mkProj(f.name,T),f.name));ok++}catch(e){toast('«'+f.name+'»: '+e.message)}}
- if(ok){fSel=FILES.length-1;realSet(true);if(GH_ON)ghostSet(false);saveFiles();toast(fa(ok)+' file read')}renderFiles()}
-function renderFiles(){var t=$('#fiTabs');if(t)t.innerHTML=[['dc','Data center'],['rpt','File report']].map(function(x){return '<button type="button" data-ft="'+x[0]+'" aria-pressed="'+(FT_.tab===x[0])+'">'+x[1]+'</button>'}).join('');if(FT_.tab==='dc')renderDC();else renderFilesRpt()} document.addEventListener('click',function(e){var b=e.target.closest('#fiTabs [data-ft],button[data-ft]');if(b&&$('#fiTabs')){FT_.tab=b.dataset.ft;renderFiles();refreshUploadRegistry()}});function fiBtns(){var on=!!DLP&&FILES.length>0;[$('#fiExp'),$('#fiExpAll')].forEach(function(b){if(b)b.hidden=!on});var a=$('#fiExpAll');if(a)a.hidden=!(on&&FILES.length>1)}
-function renderFilesRpt(){var B=$('#fiBody');if(!B)return;if(fSel>=FILES.length)fSel=Math.max(0,FILES.length-1);
- var left='<div class="card fi-l"><h2>Files</h2><label class="fdz" id="fiDz" for="fiIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>Drop or select the file here</b><small>xlsx، csv or xml پروژه (MS Project)</small></label><input type="file" id="fiIn" accept=".xlsx,.csv,.tsv,.txt,.xml" multiple hidden><div class="fl">'+FILES.map(function(P,i){return '<button type="button" class="fli" data-fs="'+i+'" aria-pressed="'+(i===fSel)+'"><i class="pdot" style="background:'+PC[['P01','P02','P03','P04'][i%4]]+'"></i><span class="fn"><b>'+esc(P.name)+'</b><small>'+esc(P.file)+' · '+fa(P.leaves.length)+' فعالیت</small></span><span class="fx" data-fdel="'+i+'" role="button" aria-label="Delete">✕</span></button>'}).join('')+'</div>'+(FILES.length?'':'<p class="mu fi-hint">Required columns: <b>Name</b> and <b>Start</b> and <b>Finish</b>; optional: WBS، Summary، % Complete، Weight Factor، Baseline Start and Finish، Critical، Resource Names. The files only stay in this browser.</p>')+'</div>';
- var right;if(!FILES.length)right='<div class="card fi-r"><h2>Project report</h2><p class="mu">After loading, for each curve project S, the status of the activities, the progress of the topics, the timeline, the monthly load and the list of delays and critical issues are created and you can save it as a file HTML get.</p></div>';
- else{var P=FILES[fSel],A=analyze(P);right='<div class="card fi-r"><h2>'+esc(P.name)+' <span class="tag">'+esc(P.file)+' · '+(P.weighted?'Weighting with «Weight Factor»':'Weighting by duration of activity')+'</span></h2><div class="repw">'+repHTML(P,A)+'</div></div>'}
- B.innerHTML=left+right;fitBoxes();$('#fiStats').innerHTML=FILES.length?'<span class="ms">'+fa(FILES.length)+' پروژه</span>':'';fiBtns();
- var inp=$('#fiIn'),dz=$('#fiDz');inp.onchange=function(){loadFiles([].slice.call(inp.files))};
- ['dragenter','dragover'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add('on')})});['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove('on')})});dz.addEventListener('drop',function(e){loadFiles([].slice.call(e.dataTransfer.files))});
- var fl=$('.fl',B);fl.addEventListener('click',function(e){var d=e.target.closest('[data-fdel]');if(d){e.stopPropagation();FILES.splice(+d.dataset.fdel,1);saveFiles();renderFiles();return}var b=e.target.closest('[data-fs]');if(b){fSel=+b.dataset.fs;renderFiles()}})}
+function reportFiles(){return activeFiles().map(function(p){return Object.assign({},p,{name:PINFO.rows[p.code].name||p.name})})}
+function fiBtns(){
+ var n=FT_&&FT_.tab==='rpt'?reportFiles().length:0;
+ $('#fiExp').hidden=!DLP||!n;$('#fiExpAll').hidden=!DLP||n<2
+}
+function renderFilesRpt(){
+ var B=$('#fiBody'),files=reportFiles();
+ if(!files.length){B.innerHTML='<div class="card">Upload a schedule to see its analysis.</div>';return}
+ var p=files.find(function(x){return x.code===FT_.report})||files[0];FT_.report=p.code;
+ B.innerHTML='<div class="card fi-r" style="grid-column:1/-1"><select class="btn light" id="reportPick" aria-label="Schedule analysis">'+files.map(function(x){return '<option value="'+esc(x.code)+'"'+(x===p?' selected':'')+'>'+esc(x.code+' · '+x.name)+'</option>'}).join('')+'</select><div class="repw">'+repHTML(p,analyze(p))+'</div></div>';
+ $('#reportPick').onchange=function(){FT_.report=this.value;renderFilesRpt()}
+}
 function repDoc(list){var cs=getComputedStyle(document.documentElement),V=['--ink','--muted','--line','--line2','--glass2','--green','--red','--blue','--yellow','--brand','--bg1','--bg2','--bg3'].map(function(k){return k+':'+cs.getPropertyValue(k).trim()}).join(';'),dk=document.documentElement.dataset.theme==='dark',n=new Date(),body=list.map(function(P){var A=analyze(P);return '<section class="pj"><h1>'+esc(P.name)+'</h1><p class="mu">'+esc(P.file)+' · date given: '+jdt(A.T)+'</p>'+repHTML(P,A)+'</section>'}).join('');
  return '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project report — '+esc(list[0].name)+'</title><style>:root{'+V+'}*{box-sizing:border-box}body{margin:0;padding:24px;font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink);background:linear-gradient(135deg,var(--bg1),var(--bg2) 52%,var(--bg3));min-height:var(--vh,100svh);font-size:13px}.pj{max-width:1180px;margin:0 auto 36px}.pj h1{font-weight:300;font-size:30px;margin:0 0 4px}.mu{color:var(--muted)}footer{max-width:1180px;margin:0 auto;color:var(--muted);font-size:11px}'+REPCSS+'</style></head><body>'+body+'<footer>Built with Projects Dashboard Design Lab · نسخه '+VERSION+' · '+jdt(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))+'</footer></body></html>'}
-async function exportRep(all){if(!DLP||!FILES.length)return;var list=all?FILES:[FILES[fSel]],nm2=(all?'Report-projects':'Report-'+list[0].name.replace(/[\\/:*?"<>|،]+/g,' ').trim().slice(0,60))+'.html';try{await DLP.save({filename:nm2,data:repDoc(list)});toast('File HTML was prepared')}catch(e){if(e&&e.code!=='declined')toast('The file could not be saved: '+(e.message||e.code||''))}}
+async function exportRep(all){var files=reportFiles();if(!DLP||!files.length)return;var list=all?files:[files.find(function(x){return x.code===FT_.report})||files[0]],nm2=(all?'Report-projects':'Report-'+list[0].name.replace(/[\\/:*?"<>|،]+/g,' ').trim().slice(0,60))+'.html';try{await DLP.save({filename:nm2,data:repDoc(list)});toast('File HTML was prepared')}catch(e){if(e&&e.code!=='declined')toast('The file could not be saved: '+(e.message||e.code||''))}}
 document.addEventListener('click',function(e){if(e.target.closest('#fiExp'))exportRep(false);else if(e.target.closest('#fiExpAll'))exportRep(true)});
 (function(){var st=document.createElement('style');st.textContent=REPCSS;document.head.appendChild(st);loadSaved().then(function(){if(realPref()&&!FILES.length&&!pinfoN()){realSet(false);try{if(typeof SIM!=='undefined'&&SIM&&!GH_ON){GH_ON=true;ghostBuild()}}catch(e){}}ltLoad();if(cur==='dash')renderDash();if(cur==='files')renderFiles();storePull()});try{if(window.claude&&claude.use)claude.use('downloads').then(function(d){DLP=d;fiBtns()}).catch(function(){})}catch(e){}})();
 // ═════ No page scrolling for other views: internal windows of the same size as the remaining space (3.18.0) ═════
@@ -3212,7 +3214,7 @@ async function ghPut(name,obj){if(window.VXDEMO)return;if(name==='pinfo.json'&&!
  if(typeof CLOUDF!=='undefined'&&CLOUDF){if(/^p-\d+\.json$/.test(name)&&VX_CLOUD.putDocNow){await VX_CLOUD.putDocNow('msp-'+name,obj);return}await VX_CLOUD.putDoc('msp-'+name,obj);return}var p=STP+name,sha,r=await ghApi(p);if(r.ok)sha=(await r.json()).sha;else if(r.status===401||r.status===403)throw new Error('Key GitHub not accepted ('+r.status+')');else if(r.status!==404)throw new Error('GitHub '+r.status);
  var w=await ghApi(p,{m:'PUT',body:{message:'data: '+name+' — Load from dashboard',content:b64u(JSON.stringify(obj)),sha:sha,branch:'main'}});if(!w.ok){var t='';try{t=(await w.json()).message||''}catch(e){}throw new Error('GitHub '+w.status+(t?' · '+t:''))}}
 function stHash(str){var h=0;for(var i=0;i<str.length;i+=7)h=(h*31+str.charCodeAt(i))|0;return h+':'+str.length}
-function stPayload(){var o={},files=FILES.map(function(P){return {file:P.file,code:P.code,snap:P.snap,hist:HIST[P.code]||[],t:P.tasks.map(tToRow)}});files.forEach(function(f){o['p-'+f.code+'.json']=f});
+function stPayload(){var o={},files=FILES.map(function(P){return {file:P.file,code:P.code,snap:P.snap,excelBase:P.excelBase||undefined,hist:HIST[P.code]||[],t:P.tasks.map(tToRow)}});files.forEach(function(f){o['p-'+f.code+'.json']=f});
  o['dim.json']={projects:META.src==='local'?META.projects:null,snaps:META.src==='local'?META.snaps:null};o['pinfo.json']=PINFO;o['delays.json']=(MD.dl||[]).filter(function(x){return !x.sim&&(x.src==='xlsx'||x.src==='form'||/^d\d{10,}$/.test(String(x.id)))});return o}
 async function writeScheduleIndex(why,files,retried){
  var index={v:1,t:Date.now(),files:files,why:why||''};
@@ -3231,9 +3233,18 @@ async function writeScheduleIndex(why,files,retried){
  }else await ghPut('index.json',index);
  return index.t
 }
-function storePush(why){if(window.VXDEMO)return Promise.resolve(false);/* VX-199 SAFETY: never write to the cloud before this page has read the cloud data (GHS.rt set by storePull), and never replace a non-empty cloud project list with an empty one */if(!GHS.rt&&!GHS.empty){if((why==='upload'||why==='load')&&(GHS.retry||0)<14){setTimeout(function(){storePush(why)},4000)}return Promise.resolve(false)}if(!GHS.tok&&!(typeof CLOUDF!=='undefined'&&CLOUDF)){GHS.err='';return Promise.resolve(false)}GHS.busy++;stBadge();GHS.q=GHS.q.then(async function(){var H={};try{H=JSON.parse(localStorage.getItem('ghHash')||'{}')}catch(e){}var o=stPayload(),n=0,names=Object.keys(o),files=FILES.map(function(p){return String(p.code)});
+function storePush(why,changedCodes,withDelays){if(window.VXDEMO)return Promise.resolve(false);/* VX-199 SAFETY: never write to the cloud before this page has read the cloud data (GHS.rt set by storePull), and never replace a non-empty cloud project list with an empty one */if(!GHS.rt&&!GHS.empty){if((why==='upload'||why==='load')&&(GHS.retry||0)<14){setTimeout(function(){storePush(why)},4000)}return Promise.resolve(false)}if(!GHS.tok&&!(typeof CLOUDF!=='undefined'&&CLOUDF)){GHS.err='';return Promise.resolve(false)}GHS.busy++;stBadge();GHS.q=GHS.q.then(async function(){var H={};try{H=JSON.parse(localStorage.getItem('ghHash')||'{}')}catch(e){}var o=stPayload(),n=0,names=Object.keys(o),files=FILES.map(function(p){return String(p.code)});
+  // Project data saves its own revision-checked document. No schedule save may rewrite it.
+  if(CLOUDF){
+   names=names.filter(function(k){return k!=='pinfo.json'});
+   if(why==='upload'&&changedCodes){
+    files=changedCodes;
+    names=files.map(function(c){return 'p-'+c+'.json'});
+    if(withDelays)names.push('delays.json')
+   }
+  }
   try{for(var i=0;i<names.length;i++){var k=names[i],str=JSON.stringify(o[k]),hh=stHash(str);if(H[k]===hh)continue;await ghPut(k,o[k]);H[k]=hh;n++;try{localStorage.setItem('ghHash',JSON.stringify(H))}catch(e){}}
-   if(n||why==='upload'){if(!files.length&&GHS.rfiles>0)throw new Error('Cannot replace the schedule index with an empty list.');
+   if(n||why==='upload'){if(!files.length&&GHS.rfiles>0&&!(why==='upload'&&CLOUDF))throw new Error('Cannot replace the schedule index with an empty list.');
     var t=await writeScheduleIndex(why,files);GHS.last=t;try{localStorage.setItem('ghLast',String(t))}catch(e){}await kvSet('storeT',t)}GHS.err='';if(n&&why!=='upload')toast(((typeof CLOUDF!=='undefined'&&CLOUDF)?'Saved online · ':'in the tank GitHub Saved · ')+fa(n)+' File');return true}
   catch(e){GHS.err=e.message||String(e);toast(((typeof CLOUDF!=='undefined'&&CLOUDF)?'Failed to save online: ':'Save to GitHub not done: ')+GHS.err);return false}finally{GHS.busy--;stBadge();dcSoft()}});return GHS.q}
 function stBadge(){var e=$('#ghState');if(e)e.textContent=GHS.busy?'Saving in GitHub…':(GHS.err?'Error: '+GHS.err:(GHS.last?'Last save: '+jdt(GHS.last):'Nothing saved yet'))}
@@ -3243,12 +3254,12 @@ function storePull(){
 }
 async function readStore(){if(window.VXDEMO||GHS.pulled)return;GHS.pulled=true;var idx=await ghRead('index.json');if(!idx||!idx.t){GHS.pulled=false;GHS.retry=(GHS.retry||0)+1;/* VX-200: quick retries while the cloud connection is starting (before: 8 s, 16 s, 24 s…) */if(GHS.retry<14)setTimeout(storePull,Math.min(6000,400*GHS.retry*GHS.retry));return}GHS.rt=idx.t;GHS.rfiles=(idx.files||[]).length;var lt=(await kvGet('storeT'))||0;if(idx.t<=lt)return;
  var got=await Promise.all((idx.files||[]).map(function(c){return ghRead('p-'+c+'.json')})),dim=await ghRead('dim.json'),pi=await ghRead('pinfo.json'),dl=await ghRead('delays.json');
- FILES.length=0;HIST={};got.forEach(function(x){if(!x)return;try{var P=mkProj(x.file,x.t.map(rowToT));P.code=x.code;P.snap=x.snap;HIST[P.code]=(x.hist||[]).filter(function(h){return h.d!==P.snap});FILES.push(P)}catch(e){}});
+ FILES.length=0;HIST={};got.forEach(function(x){if(!x)return;try{var P=mkProj(x.file,x.t.map(rowToT));P.code=String(x.code);P.excelBase=!!x.excelBase;P.snap=x.snap;HIST[P.code]=(x.hist||[]).filter(function(h){return h.d!==P.snap});FILES.push(P)}catch(e){}});
  if(!(dim&&dim.projects)&&!(window.VX_CLOUD&&VX_CLOUD.tenant&&VX_CLOUD.tenant())){try{var d2=await (await fetch('data/store/dim.json',{cache:'no-store'})).json();if(d2&&d2.projects)dim=d2}catch(e){}}if(!(pi&&pi.rows)&&!(window.VX_CLOUD&&VX_CLOUD.tenant&&VX_CLOUD.tenant())){try{var p2=await (await fetch('data/store/pinfo.json',{cache:'no-store'})).json();if(p2&&p2.rows)pi=p2}catch(e){}}
  if(dim&&dim.projects){META.projects=dim.projects;META.snaps=dim.snaps||null;META.src='local'}if(pi&&pi.rows&&(!PINFO.t||!pi.t||+pi.t>=+PINFO.t))PINFO=pi;if(dl){window.__dlRemote=dl;dlApplyRemote(dl)}
  PXSIG='~';SSIG='~';if(FILES.length||pinfoN()){realSet(true);if(GH_ON)ghostSet(false)}await saveFiles();await kvSet('pinfo',PINFO);await kvSet('storeT',idx.t);
  var H={};stPayloadHashes(H);try{localStorage.setItem('ghHash',JSON.stringify(H))}catch(e){}
- invalidateVerification();if(window.VXPDATA)refreshProjects();
+ invalidateVerification();if(window.VXPDATA)refreshProjects();window.dispatchEvent(new Event('vx-schedules-ready'));
  /* VX-198: after the cloud data arrives, redraw Home and every summary that was drawn before it (before: Home kept the empty first drawing) */try{if(typeof RL!=='undefined'){for(var _k in RL)RL[_k]=''}if(typeof rlHome==='function')rlHome();if(typeof renderNeeds==='function')renderNeeds()}catch(e){}try{window.VXBOOT&&VXBOOT.lift();document.documentElement.classList.remove('vx-wait')}catch(e){}toast(((typeof CLOUDF!=='undefined'&&CLOUDF)?'Fresh data is fetched from the online server · ':'Fresh data from the repository GitHub was taken · ')+jdt(idx.t));try{if(cur==='dash')renderDash();else if(cur==='sched')drawSched();else if(cur==='files')dcSoft();else if(typeof show==='function')show(cur)}catch(e){}}
 function stPayloadHashes(H){var o=stPayload();Object.keys(o).forEach(function(k){H[k]=stHash(JSON.stringify(o[k]))})}
 function dlApplyRemote(list){if(!MD||!MD.dl)return;var keep=MD.dl.filter(function(x){return x.sim||!(x.src==='xlsx'||x.src==='form'||/^d\d{10,}$/.test(String(x.id)))});MD.dl=keep.concat(list);try{mdSave()}catch(e){}}
@@ -3278,8 +3289,12 @@ function snapAgg(P){var T=P.snap||dToday(),root=P.tasks.filter(function(t){retur
  if(P.report&&!P.report.missing){a.act=P.report.act;a.plan=P.report.plan}
  a.g=P.tasks.filter(function(t){return t.sum&&t.lv===1}).map(function(t){return [t.w,t.wp,t.wa]});return a}
 function pushAgg(k,a){var L=HIST[k]=(HIST[k]||[]).filter(function(h){return h.d!==a.d});L.push(a);L.sort(function(x,y){return x.d-y.d})}
-function addP(P){var k=P.code,i=-1;FILES.forEach(function(x,j){if(x.code===k)i=j});if(i<0){FILES.push(P);return 'New'}var c=FILES[i];if(c.snap===P.snap){FILES[i]=P;return 'Replace the same date version'}if(c.snap>P.snap){pushAgg(k,snapAgg(P));return 'older version; Only in history'}pushAgg(k,snapAgg(c));FILES[i]=P;return 'Newer version'}
-function dSnaps(code){return FILES.filter(function(P){return P.code===code&&P.leaves})}
+function addP(P){var k=P.code,i=-1;FILES.forEach(function(x,j){if(x.code===k)i=j});if(i<0){FILES.push(P);return 'New'}var c=FILES[i];if(c.excelBase||/\.xlsx$/i.test(c.file))P.excelBase=true;if(c.snap===P.snap){FILES[i]=P;return 'Replace the same date version'}if(c.snap>P.snap){pushAgg(k,snapAgg(P));return 'older version; Only in history'}pushAgg(k,snapAgg(c));FILES[i]=P;return 'Newer version'}
+var pluginReports=new Map();
+function dSnaps(code){return FILES.filter(function(P){return P.code===code&&P.leaves}).map(function(p){
+ var item=pluginReports.get(code);
+ return item&&item.base===p&&registeredCode(code)?Object.assign({},p,{report:item.report}):p
+})}
 function dHist(code){if(GH_ON)return GH.hist[code]||[];var m={};(HIST[code]||[]).forEach(function(a){m[a.d]=a});dSnaps(code).forEach(function(P){var a=snapAgg(P);m[a.d]=a});if(!Object.keys(m).length)(REM.hist[code]||[]).forEach(function(a){m[a.d]=a});return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return a.d-b.d})}
 function histOf(code){return dHist(code)}
 /* 3.65: English name per project = DimProject.ProjectName matched by the PERSIAN name (codes 1008/1009 are swapped between DimProject and Project_information; Project_information wins), plus names DimProject lacks */
@@ -3295,8 +3310,8 @@ function dGetP(code){if(GH_ON)return GH.files.filter(function(P){return P.code==
 async function remoteInit(force){if(REM.tried&&!force)return;if(!!(window.VX_CLOUD&&VX_CLOUD.tenant&&VX_CLOUD.tenant())){REM.tried=true;REM.idx=null;REM.err='tenant';return}REM.tried=true;try{var r=await fetch('data/build/index.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);var j=await r.json();REM.idx=j;REM.err='';REM.hist={};j.projects.forEach(function(p){REM.hist[String(p.uid)]=p.hist||[]});if(!META.src||META.src==='server'){META.projects=j.projects.map(function(p){return {uid:p.uid,name:p.name,client:p.client,sup:p.sup,active:p.active}});META.src='server'}}catch(e){REM.idx=null;REM.err=e.message||'non-existent'}}
 async function remoteP(code){if(REM.P[code]||REM.busy[code])return;REM.busy[code]=1;try{var r=await fetch('data/build/'+code+'.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);var j=await r.json(),P=mkProj(j.file,j.t.map(rowToT));P.code=code;P.snap=j.snap;REM.P[code]=P}catch(e){REM.err='Loading '+code+': '+e.message}delete REM.busy[code];if(cur==='dash')renderDash()}
 // ───── Save and restore (IndexedDB)
-function saveFiles(){if(GH_ON)return Promise.resolve();var out=FILES.map(function(P){return {file:P.file,code:P.code,snap:P.snap,hist:HIST[P.code]||[],t:P.tasks.map(tToRow)}});return kvSet('files',out).then(function(ok){if(!ok)toast('Failed to save in browser');return kvSet('dim',{projects:META.src==='local'?META.projects:null,snaps:META.src==='local'?META.snaps:null})}).then(function(){return kvSet('dclog',DCLOG.slice(0,60))})}
-async function loadSaved(){try{var f=await kvGet('files');(f||[]).forEach(function(x){try{var P=mkProj(x.file,x.t.map(rowToT));P.code=x.code;P.snap=x.snap;HIST[P.code]=(x.hist||[]).filter(function(h){return h.d!==P.snap});FILES.push(P)}catch(e){}});var d=await kvGet('dim');if(d&&d.projects){META.projects=d.projects;META.snaps=d.snaps||null;META.src='local'}var l=await kvGet('dclog');if(l)DCLOG=l;var pi=await kvGet('pinfo');if(pi&&pi.rows)PINFO=pi}catch(e){}}
+function saveFiles(){if(GH_ON)return Promise.resolve();var out=FILES.map(function(P){return {file:P.file,code:P.code,snap:P.snap,excelBase:P.excelBase||undefined,hist:HIST[P.code]||[],t:P.tasks.map(tToRow)}});return kvSet('files',out).then(function(ok){if(!ok)toast('Failed to save in browser');return kvSet('dim',{projects:META.src==='local'?META.projects:null,snaps:META.src==='local'?META.snaps:null})}).then(function(){return kvSet('dclog',DCLOG.slice(0,60))})}
+async function loadSaved(){try{var f=await kvGet('files');(f||[]).forEach(function(x){try{var P=mkProj(x.file,x.t.map(rowToT));P.code=String(x.code);P.excelBase=!!x.excelBase;P.snap=x.snap;HIST[P.code]=(x.hist||[]).filter(function(h){return h.d!==P.snap});FILES.push(P)}catch(e){}});var d=await kvGet('dim');if(d&&d.projects){META.projects=d.projects;META.snaps=d.snaps||null;META.src='local'}var l=await kvGet('dclog');if(l)DCLOG=l;var pi=await kvGet('pinfo');if(pi&&pi.rows)PINFO=pi}catch(e){}}
 function dlog(kind,msg){DCLOG.unshift({k:kind,m:msg,t:Date.now()});if(DCLOG.length>80)DCLOG.length=80}
 // ───── Ghost: 15 demonstration projects
 var GP=[[1001,.48,.80,36,.98,147,802],[1002,.55,.30,28,.93,40,512],[1003,1.08,.46,30,1.02,0,510],[1004,.88,.20,34,.97,20,1356],[1005,.45,.28,40,.9,95,2543],[1006,.65,.26,24,1.0,30,120],[1007,.92,.10,26,1.0,0,405],[1008,.7,.55,32,.95,60,610],[1009,.97,.62,22,1.01,8,280],[1010,1.0,.9,30,.99,0,320],[1011,.82,.4,28,.97,25,640],[1012,1.03,.15,20,1.01,0,300],[1013,.6,.7,34,.92,110,1900],[1014,.9,.35,26,.98,12,450],[1015,.75,.5,30,.95,45,700]],
@@ -3464,30 +3479,64 @@ document.addEventListener('keydown',function(e){if(cur!=='dash'||e.target.closes
 // ───── data center (upload)
 var FT_={tab:'dc'};
 function refreshUploadRegistry(){
- if((FT_.tab!=='dc'&&FT_.tab!=='st')||!window.VX_PD||refreshUploadRegistry.pending)return;
+ if(!window.VX_PD||refreshUploadRegistry.pending)return;
  refreshUploadRegistry.pending=VX_PD.reload().catch(function(){
   if(cur==='files')toast('Project refresh failed. Showing the last loaded list.')
  }).finally(function(){refreshUploadRegistry.pending=null})
 }
 function dcDays(t){return Math.round((dToday()-t)/DD)}
-function dcState(p){if(!p.n)return ['none','✕','No data'];var d=dcDays(p.last);return d<=10?['ok','✓','به‌روز · '+fa(d)+' days before']:d<=21?['warn','⚠',fa(d)+' days From the last version']:['warn','⚠','old · '+fa(d)+' days']}
+function dcState(p){
+ if(!p.n)return ['none','—','Awaiting Excel'];
+ var d=dcDays(p.last);
+ if(d<0)return ['warn','⚠','Future version date'];
+ return d<=10?['ok','✓','Current · '+fa(d)+' days ago']:['warn','⚠','Last update · '+fa(d)+' days ago']
+}
 function dcExpected(p){if(META.snaps&&META.src==='local'){var L=META.snaps.filter(function(s){return String(s.uid)===p.code});if(L.length){var have={};p.H.forEach(function(h){have[Math.round(h.d/DD)]=1});return {n:L.length,miss:L.filter(function(s){return !have[Math.round(s.date/DD)]}).map(function(s){return s.file})}}}return {n:p.exp||0,miss:p.miss||[]}}
 function xlD(v){return typeof v==='number'?Math.round((v-25569)*864e5):(v?new Date(v).getTime():null)}
 function lowRow(r){return (r||[]).map(function(x){return String(x==null?'':x).trim().toLowerCase()})}
-async function ingest(list){if(window.VX_RO){try{toast('Only your company admins can upload files.')}catch(e){}return}var prog=$('#dcProg'),bar=$('#dcBar'),n=list.length,ok=0,bad=0,batch=new Set();if(prog)prog.hidden=false;
+async function processImports(list,accept,selection,fromSrv){if(window.VX_RO){try{toast('Only your company admins can upload files.')}catch(e){}return}var prog=$('#dcProg'),bar=$('#dcBar'),n=list.length,ok=0,bad=0,batch=new Set(),received=new Set(),withDelays=false;if(prog)prog.hidden=false;
  for(var i=0;i<n;i++){var f=list[i];if(prog&&$('#dcPt')){$('#dcPt').textContent='Reading '+fa(i+1)+' from '+fa(n)+' · '+f.name;bar.style.width=(i/n*100)+'%'}await new Promise(function(r){setTimeout(r,0)});
-  try{var ext=f.name.split('.').pop().toLowerCase(),T=null,sh=null;if(ext==='xlsx'){sh=await readXlsx(await f.arrayBuffer());if(dlIsForms(sh)){var dr=await dlImportXlsx(f,true);if(dr&&dr.err)throw new Error(dr.err);dlog('ok','Report delays: '+fa(dr?dr.add:0)+' New report'+(dr&&dr.skip?' · '+fa(dr.skip)+' repetitive':'')+' · '+f.name);ok++;continue}var pin=pinfoParse(sh);if(pin){PINFO={rows:Object.assign({},PINFO.rows,pin),t:Date.now(),file:f.name};PXSIG='~';await kvSet('pinfo',PINFO);dlog('ok','Project information: '+fa(Object.keys(pin).length)+' projects · '+f.name);ok++;continue}var h0=lowRow((sh[0]&&sh[0].rows[0])||[]);
-    if(h0.indexOf('projectuid')>=0&&h0.indexOf('projectname')>=0&&h0.indexOf('isactive')>=0){var ix=function(k){return h0.indexOf(k)},R=sh[0].rows.slice(1).filter(function(r){return r&&r[0]!=null&&r[0]!==''});META.projects=R.map(function(r){return {uid:String(Math.round(+r[ix('projectuid')])),name:String(r[ix('projectname')]||'').trim(),client:String(r[ix('client')]||'').trim(),sup:'',active:r[ix('isactive')]===true||String(r[ix('isactive')]).toLowerCase()==='true'||+r[ix('isactive')]===1}});META.src='local';dlog('ok','DimProject: '+fa(META.projects.length)+' پروژه');ok++;continue}
-    if(h0.indexOf('snapshotdate')>=0){var j=function(k){return h0.indexOf(k)},sp=sh[0].rows.slice(1).filter(function(r){return r&&r[0]!=null&&r[0]!==''&&r[j('snapshotdate')]!=null});META.snaps=sp.map(function(r){return {uid:String(Math.round(+r[0])),date:xlD(r[j('snapshotdate')]),file:String(r[j('snapshotname')]||'').trim(),sup:String(r[j('superviser name')]||r[j('supervisername')]||'').trim()}});var sup={};sh[0].rows.slice(1).forEach(function(r){if(r&&r[10]!=null&&r[12])sup[String(Math.round(+r[10]))]=String(r[12]).trim()});if(!META.projects)META.projects=metaList().map(function(m){return {uid:String(m.uid),name:m.name,client:m.client,sup:'',active:true}});META.projects.forEach(function(p){if(sup[p.uid])p.sup=sup[p.uid]});META.src='local';dlog('ok','DimSnapshot: '+fa(META.snaps.length)+' Listed version');ok++;continue}
+  try{
+   var ext=f.name.split('.').pop().toLowerCase(),T=null,sh=null;
+   if(selection==='delays'&&ext!=='xlsx')throw Error('Choose a delay report workbook.');
+   if(ext==='mpp'){await accept(f,i);dlog('ok',f.name+' queued for conversion');continue}
+   if(ext==='xlsx'){
+    sh=await readXlsx(await f.arrayBuffer());
+    if(dlIsForms(sh)){
+     if(!fromSrv&&selection!=='delays')throw Error('Use Delay imports for this workbook.');
+     await accept(f,i);var dr=await dlImportXlsx(f,true);
+     if(!dr||dr.err)throw Error(dr&&dr.err||'Invalid delay report.');
+     withDelays=true;received.add(f.name);
+     dlog('ok','Delay records added: '+fa(dr?dr.add:0));ok++;continue
+    }
+    if(selection==='delays')throw Error('Choose a delay report workbook.');
+    var h0=lowRow((sh[0]&&sh[0].rows[0])||[]);
+    if((!h0.includes('start')&&!h0.includes('finish')&&pinfoParse(sh))||h0.includes('snapshotdate')||(h0.includes('projectuid')&&h0.includes('isactive')))
+     throw Error('Project identities belong in Project data. Select a schedule workbook.');
     var err=null;for(var k=0;k<sh.length&&!T;k++){try{T=normRows(sh[k].rows)}catch(e){err=e}}if(!T&&err&&err.code==='cols'&&window.VXSTRUCT){if(prog)prog.hidden=true;var cm=await VXSTRUCT.mapColumns(err.rows,f.name);if(prog)prog.hidden=false;if(cm)T=normRows(err.rows)}if(!T)throw err||new Error('Version sheet not found')}
    else if(ext==='csv'||ext==='tsv'||ext==='txt'){var CR=parseCsv(await f.text());try{T=normRows(CR)}catch(e){if(e.code==='cols'&&window.VXSTRUCT&&await VXSTRUCT.mapColumns(CR,f.name))T=normRows(CR);else throw e}}else if(ext==='xml')T=readMspXml(await f.text());else throw new Error('The format is not supported');
-   var P=dashMeta(mkProj(f.name,T),f.name);/* VX-202: refuse incomplete or unnamed schedules before anything is saved */if(!/^\d{3,6}$/.test(String(P.code)))throw new Error('the file name must start with the project code, e.g. 1004_2026-12-08.xlsx');if(!P.leaves||!P.leaves.length)throw new Error('no activities found in this file — check that it is the full MS Project export');var known=!META.projects||META.projects.some(function(p){return String(p.uid)===P.code});var how=addP(P);batch.add(String(P.code));(window.__vxUp=window.__vxUp||{})[P.code]={snap:P.snap,n:P.tasks.length};try{if(window.VXSTRUCT)VXSTRUCT.onImport(P)}catch(e){}dlog(known?'ok':'warn',f.name+' · '+fa(P.leaves.length)+' activities · '+jdt(P.snap)+' · '+how+(known?'':' · کد '+P.code+' در DimProject is not'));ok++}catch(e){bad++;dlog('err',f.name+': '+e.message)}}
- if(prog&&$('#dcPt')){bar.style.width='100%';$('#dcPt').textContent='storage…'}var sw=false;if(ok&&GH_ON){realSet(true);ghostSet(false);sw=true}else if(ok)realSet(true);await saveFiles();if(ok){try{var H0=JSON.parse(localStorage.getItem('ghHash')||'{}');Object.keys(window.__vxUp||{}).forEach(function(c){delete H0['p-'+c+'.json']});localStorage.setItem('ghHash',JSON.stringify(H0))}catch(e){}}if(ok){
+   var P=dashMeta(mkProj(f.name,T),f.name);/* VX-202: refuse incomplete or unnamed schedules before anything is saved */if(!/^\d{3,6}$/.test(String(P.code)))throw new Error('the file name must start with the project code, e.g. 1004_2026-12-08.xlsx');if(!P.leaves||!P.leaves.length)throw new Error('no activities found in this file — check that it is the full MS Project export');var code=scheduleTarget(f.name,selection);
+   if(String(P.code)!==code)throw Error('Schedule code mismatch.');
+   await accept(f,i);
+   if(!registeredCode(code))throw Error('Project is no longer active.');
+   P.excelBase=ext==='xlsx'||excelReady(code);
+   var how=addP(P);
+   var current=FILES.find(function(x){return x.code===code});
+   if(current&&P.excelBase)current.excelBase=true;
+   received.add(f.name);batch.add(code);(window.__vxUp=window.__vxUp||{})[code]={snap:P.snap,n:P.tasks.length};
+   try{if(window.VXSTRUCT)VXSTRUCT.onImport(P)}catch(e){}
+   dlog('ok',f.name+' · '+fa(P.leaves.length)+' activities · '+jdt(P.snap)+' · '+how);ok++
+  }catch(e){bad++;if(!fromSrv)upSet(i,'err',0,e.message);dlog('err',f.name+': '+e.message);if(!fromSrv)toast(e.message)}
+ }
+ if(prog&&$('#dcPt')){bar.style.width='100%';$('#dcPt').textContent='storage…'}var sw=false;if(ok&&GH_ON){realSet(true);ghostSet(false);sw=true}else if(ok)realSet(true);await saveFiles();if(ok){try{var H0=JSON.parse(localStorage.getItem('ghHash')||'{}');batch.forEach(function(c){delete H0['p-'+c+'.json']});localStorage.setItem('ghHash',JSON.stringify(H0))}catch(e){}}if(ok){
   invalidateVerification();
-  var codes=Array.from(batch);
-  storePush('upload').then(async function(saved){
+  var codes=Array.from(batch);if(codes.length)window.dispatchEvent(new Event('vx-schedules-ready'));
+  await storePush('upload',codes,withDelays).then(async function(saved){
    if(!CLOUDF)return;
-   if(!saved){dlog('warn',GHS.err||'Schedule save pending. Check the server status.');return}
+   if(!saved){
+    received.clear();
+    if(!fromSrv)list.forEach(function(f,i){if(batch.has(f.name.split(/[_-]/)[0]))upSet(i,'err',0,'Server did not confirm the schedule. Retry the upload.')});
+    dlog('warn',GHS.err||'Schedule save pending. Check the server status.');return}
    var result=await (SV.busy||srvVerify(true));if(!result)result=await srvVerify(true);
    if(!result||!codes.length)return;
    var missing=codes.filter(function(c){return result['p-'+c+'.json']!=='ok'});
@@ -3496,7 +3545,7 @@ async function ingest(list){if(window.VX_RO){try{toast('Only your company admins
    codes.forEach(function(c){if(window.__vxUp&&result['p-'+c+'.json']==='ok')delete window.__vxUp[c]})
   }).catch(function(e){dlog('err','Schedule verification failed: '+e.message)})
  }
- if(prog)prog.hidden=true;toast(fa(ok)+' file read'+(bad?' · '+fa(bad)+' Error':'')+(sw?' · The ghost mode is turned off and the real data is displayed':''));refreshProjects()}
+ if(prog)prog.hidden=true;toast(fa(ok)+' file read'+(bad?' · '+fa(bad)+' Error':'')+(sw?' · The ghost mode is turned off and the real data is displayed':''));refreshProjects();return received}
 /* VX-191: background refreshes (after a cloud save or new server data) redraw the Upload page only when it is the open sub-tab, keep the scroll position, and wait while the person is typing or choosing a file (before: every save redrew it, even over Project files, so the page kept changing) */
 function dcSoft(){if(cur!=='files'||(FT_.tab!=='dc'&&FT_.tab!=='st'))return;var a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest&&a.closest('#fiBody')){clearTimeout(dcSoft.t);dcSoft.t=setTimeout(dcSoft,4000);return}var sc=document.scrollingElement||document.documentElement,y=sc.scrollTop,B=$('#fiBody'),by=B?B.scrollTop:0;
  var table=B&&B.querySelector('.dcr .dtw'),top=table&&table.scrollTop,x=table&&table.scrollLeft;
@@ -3504,30 +3553,13 @@ function dcSoft(){if(cur!=='files'||(FT_.tab!=='dc'&&FT_.tab!=='st'))return;var 
  var next=B&&B.querySelector('.dcr .dtw');if(table&&next){next.scrollTop=top;next.scrollLeft=x}
 }
 function renderDC(){var B=$('#fiBody');if(!B)return;[$('#fiExp'),$('#fiExpAll')].forEach(function(b){if(b)b.hidden=true});if(!REM.tried)remoteInit().then(function(){dcSoft()});
- var PR=uploadProjects(),infoCount=PR.filter(function(p){return !!PINFO.rows[p.code]}).length,WD=PR.filter(function(p){return p.n>0}).length,snaps=PR.reduce(function(a,p){return a+p.n},0),idx=REM.idx;
- var steps=[['1','Metadata','DimProject and DimSnapshot (project names, supervisor, version list)',META.projects&&META.src==='local'||idx],['＋','Project information','Project_information.xlsx — area, floors, unit, design, manager, supervisor, employer'+(infoCount?' · '+fa(infoCount)+' Project read':''),infoCount>0],['2','Weekly versions','Each project has files such as 1001_2026-10-23.xlsx',snaps>0],['3','Automatic check','Project code, date, and columns are validated',snaps>0],['4','Dashboard','Charts are generated automatically',WD>0]];
- var h='<div class="dcsteps">'+steps.map(function(s){return '<div class="dcst'+(s[3]?' ok':'')+'"><b>'+s[0]+'</b><span><strong>'+s[1]+'</strong><small>'+s[2]+'</small></span></div>'}).join('')+'</div>';
- var left='<div class="card dcl"><h2>Upload files</h2><label class="fdz" id="dcDz" for="dcIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>Drop all files at once</b><small>Projects are automatically separated by filename (code_date); DimProject and DimSnapshot are created here too</small></label><input type="file" id="dcIn" accept=".xlsx,.csv,.tsv,.txt,.xml,.mpp" multiple hidden><div class="dcprog" id="dcProg" hidden><div class="dcbar"><i id="dcBar"></i></div><small id="dcPt"></small></div>'
-  +'<div class="dcinfo"><div><b>Project information</b><small>'+(infoCount?fa(infoCount)+' projects · '+esc(PINFO.file)+' · '+jdt(PINFO.t):'File Project_information.xlsx Give it here to fill the area, floors, unit, design status and the name of the manager and supervisor in the dashboard')+'</small></div><label class="btn '+(infoCount?'light':'dark')+'" for="dcInfoIn">'+(infoCount?'Replace file':'Upload project information')+'</label><input type="file" id="dcInfoIn" accept=".xlsx" hidden>'+(infoCount?'<button type="button" class="fx" id="dcInfoDel" aria-label="Delete project data">✕</button>':'')+'</div>'
-  +'<div class="dcinfo ghbox"><div><b>Save to GitHub repository</b><small>'+(GHS.tok?'On · Every upload and every auto-reply in the repository '+esc(GHS.own+'/'+GHS.rep)+' It will be saved and other devices will grab it when opened. <span id="ghState"></span>':(GHS.rt?'Data is read from the reservoir, but the device changes (load or respond) only with the key GitHub It is stored in the tank.':'Off · The data is only in this browser. To store in the tank, key once GitHub enter.'))+(GHS.rt?' · Repository version: '+jdt(GHS.rt):'')+'</small></div>'+(GHS.tok?'<button type="button" class="btn light" id="ghNow">Save all now</button><button type="button" class="fx" id="ghOff" aria-label="Remove key from this device" title="Remove key from this device">✕</button>':'<input type="password" id="ghTokIn" placeholder="github_pat_…" autocomplete="off" style="min-width:200px"><button type="button" class="btn dark" id="ghTokOk">Connection</button>')+'</div>'
-  +(function(){var R=[];try{R=(MD.dl||[]).filter(function(x){return x.src==='xlsx'})}catch(e){}var w=R.filter(function(x){return x.st==='open'}).length;return '<div class="dcinfo"><div><b>Delay and blocker reports</b><small>'+(R.length?fa(R.length)+' Report · '+fa(w)+' Awaiting response':'Give the Excel output of the Microsoft form "Problems and Obstacles Registration" here; Each report is explained in the Delays tab for confirmation or rejection')+'</small></div><label class="btn '+(R.length?'light':'dark')+'" for="dcDlIn">'+(R.length?'Add new reports':'Loading delay report')+'</label><input type="file" id="dcDlIn" accept=".xlsx" hidden>'+(R.length?'<button type="button" class="btn light" id="dcDlGo">View in Delays</button>':'')+'</div>'})()
-  +'<div class="dcact"><button type="button" class="btn light" id="dcSrv">⟳ Reload server data</button><button type="button" class="btn light" id="dcClr">Clear this browser\'s data</button></div>'
-  +'<h3 class="dch3">Upload report</h3><div class="dclog">'+(DCLOG.length?DCLOG.slice(0,14).map(function(l){return '<div class="dl '+l.k+'"><i>'+(l.k==='ok'?'✓':l.k==='warn'?'⚠':'✕')+'</i><span>'+esc(l.m)+'</span></div>'}).join(''):'<p class="mu">Nothing has been uploaded yet.</p>')+'</div></div>';
- var srv=idx?'<div class="dcsrv ok">Server Data: Created '+jdt(new Date(idx.built).getTime())+' · '+fa(WD)+' Project with data'+(idx.warnings&&idx.warnings.length?' · <b>'+fa(idx.warnings.length)+' Warning</b>':'')+'</div>':((typeof CLOUDF!=='undefined'&&CLOUDF)?'':'<div class="dcsrv">Server data not found (data/build/index.json). On the host, after uploading the files in the data is made; Until then, only loading from this page will work.</div>');
- var rows=PR.map(function(p,i){var s=dcState(p),ex=dcExpected(p),srcT={local:(typeof CLOUDF!=='undefined'&&CLOUDF)?'Online':'This browser',server:'server',ghost:'ghost',none:'—'}[p.src];return '<tr data-project-code="'+esc(p.code)+'" class="'+(p.n?'':'off')+'"><td class="fa">'+esc(p.code)+'</td><td><i class="pdot" style="background:'+PC[['P01','P02','P03','P04'][i%4]]+'"></i><b>'+esc(p.fa)+'</b><small>'+esc(p.en)+'</small></td><td>'+esc(p.sup||'—')+'</td><td class="fa"'+(ex.miss.length?' title="'+esc('was not: '+ex.miss.slice(0,6).join('، '))+'"':'')+'>'+fa(p.n)+(ex.n?' / '+fa(ex.n):'')+(ex.miss.length?' <em class="wn">'+fa(ex.miss.length)+' was not</em>':'')+'</td><td>'+(p.last?jdt(p.last):'—')+'</td><td><span class="dcs '+s[0]+'" title="'+s[2]+'">'+s[1]+' '+s[2]+'</span></td><td><small>'+srcT+'</small></td><td class="dca">'+(p.n?'<button type="button" class="btn light" data-dcopen="'+esc(p.code)+'">Dashboard</button>':'')+(p.src==='local'?'<button type="button" class="fx" data-dcdel="'+esc(p.code)+'" aria-label="Delete">✕</button>':'')+'</td></tr>'}).join('');
+ var PR=uploadProjects(),WD=PR.filter(function(p){return p.n>0}).length,snaps=PR.reduce(function(a,p){return a+p.n},0),idx=REM.idx;
+ var srv='';
+ var rows=PR.map(function(p,i){var s=dcState(p),ex=dcExpected(p),srcT={local:(typeof CLOUDF!=='undefined'&&CLOUDF)?'Online':'This browser',server:'server',ghost:'ghost',none:'—'}[p.src];return '<tr data-project-code="'+esc(p.code)+'" class="'+(p.n?'':'off')+'"><td class="fa">'+esc(p.code)+'</td><td><i class="pdot" style="background:'+PC[['P01','P02','P03','P04'][i%4]]+'"></i><b>'+esc(p.fa)+'</b><small>'+esc(p.en)+'</small></td><td>'+esc(p.sup||'—')+'</td><td class="fa"'+(ex.miss.length?' title="'+esc('was not: '+ex.miss.slice(0,6).join('، '))+'"':'')+'>'+fa(p.n)+(ex.n?' / '+fa(ex.n):'')+(ex.miss.length?' <em class="wn">'+fa(ex.miss.length)+' was not</em>':'')+'</td><td>'+(p.last?jdt(p.last):'—')+'</td><td><span class="dcs '+s[0]+'" title="'+s[2]+'">'+s[1]+' '+s[2]+'</span></td><td><small>'+srcT+'</small></td><td class="dca">'+(p.n?'<button type="button" class="btn light" data-dcopen="'+esc(p.code)+'">Dashboard</button>':'')+(p.src==='local'?'<button type="button" class="btn light" data-schdel="'+esc(p.code)+'" onclick="return window.VXSCHDEL(this,event)">Delete schedule</button>':'')+'</td></tr>'}).join('');
  var right='<div class="card dcr"><h2>Project status <span class="tag">'+fa(WD)+' of '+fa(PR.length)+' active projects with schedules · '+fa(snaps)+' versions</span></h2>'+srv+'<div class="dtw"><table class="dtb dcm"><thead><tr><th>Code</th><th>Project</th><th>Supervisor</th><th>Versions</th><th>Latest version</th><th>Status</th><th>Source</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(idx&&idx.warnings&&idx.warnings.length?'<div class="dcwarn">'+idx.warnings.slice(0,6).map(function(w){return '<div>⚠ '+esc(w)+'</div>'}).join('')+'</div>':'')+'</div>';
- /* VX-182 Upload redesigned as tiles: summary tiles + one tile per project (versions, last upload, freshness, upload button) above the tools */
- var T0=Date.now(),age=function(p){return p.last?Math.round((T0-p.last)/864e5):null},fresh=PR.filter(function(p){var a=age(p);return a!=null&&a<=8}).length,stale=PR.filter(function(p){var a=age(p);return a!=null&&a>8}).length,none=PR.filter(function(p){return !p.n}).length;
- var tiles='<div class="uptiles">'+[['Projects',fa(PR.length),'with data: '+fa(WD),'#6b45d6'],['Versions on the server',fa(snaps),'weekly schedule files','#2f78c4'],['Up to date',fa(fresh),'uploaded in the last 8 days','#30a46c'],['Need a new version',fa(stale+none),fa(stale)+' older than 8 days · '+fa(none)+' without data','#e5484d']].map(function(k){return '<div class="uptile" style="--c:'+k[3]+'"><small>'+k[0]+'</small><b>'+k[1]+'</b><em>'+k[2]+'</em></div>'}).join('')+'</div>'
-  +'<div class="upprj">'+PR.map(function(p){var a=age(p),st=!p.n?['No data','#8a8f98']:a<=8?['Up to date','#30a46c']:a<=15?['Due','#f5a524']:['Late','#e5484d'];return '<div class="uppc" data-project-code="'+esc(p.code)+'" style="--c:'+st[1]+'"><div class="upph"><span class="chip">'+esc(p.code)+'</span><b>'+esc(p.fa||p.en)+'</b><i>'+st[0]+'</i></div><div class="uppm"><span><b>'+fa(p.n)+'</b><small>versions</small></span><span><b>'+(p.last?jdt(p.last):'—')+'</b><small>last upload</small></span><span><b>'+(a==null?'—':fa(a)+' d')+'</b><small>age</small></span></div><div class="uppa"><label class="btn light sm" for="dcIn" title="Upload a new version for '+esc(p.fa||p.en)+'">⬆ Upload new version</label>'+(p.n?'<button type="button" class="btn sm uppdel" data-schdel="'+esc(p.code)+'" onclick="return window.VXSCHDEL&&VXSCHDEL(this,event)" title="Delete all schedule versions of '+esc(p.fa||p.en)+' from this subscription">🗑 Delete schedule</button>':'')+'</div></div>'}).join('')+'</div>';
- B.innerHTML='<div class="dcw">'+tiles+h+'<div class="dcgrid">'+left+right+'</div></div>';$('#fiStats').innerHTML='<span class="ms"><b class="fa">'+fa(PR.length)+'</b> Projects</span><span class="ms"><b class="fa">'+fa(snaps)+'</b> Version</span>';
- var inp=$('#dcIn'),dz=$('#dcDz');inp.onchange=function(){ingest([].slice.call(inp.files));inp.value=''};['dragenter','dragover'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add('on')})});['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove('on')})});dz.addEventListener('drop',function(e){ingest([].slice.call(e.dataTransfer.files))});
- stBadge();var gto=$('#ghTokOk');if(gto)gto.onclick=async function(){var v=($('#ghTokIn').value||'').trim();if(!v){toast('Paste the key');return}GHS.tok=v;gto.disabled=true;try{var r=await fetch('https://api.github.com/repos/'+GHS.own+'/'+GHS.rep,{headers:{Authorization:'Bearer '+v,Accept:'application/vnd.github+json'},cache:'no-store'});var j=await r.json();if(!r.ok)throw new Error(j.message||r.status);if(!(j.permissions&&j.permissions.push))throw new Error('This key does not have permission to write to the repository');try{localStorage.setItem('ghTok',v)}catch(e){}toast('connected to the tank; The current data is saved');try{localStorage.removeItem('ghHash')}catch(e){}renderDC();storePush('connect')}catch(e){GHS.tok='';gto.disabled=false;toast('Could not connect: '+(e.message||e))}};
- var gnw=$('#ghNow');if(gnw)gnw.onclick=function(){try{localStorage.removeItem('ghHash')}catch(e){}storePush('manual')};var gof=$('#ghOff');if(gof)gof.onclick=function(){if(!confirm('Key GitHub Delete from this device? Repository data is not touched.'))return;GHS.tok='';try{localStorage.removeItem('ghTok')}catch(e){}renderDC()};
- var dli=$('#dcDlIn');if(dli)dli.onchange=function(){ingest([].slice.call(dli.files));dli.value=''};var dlg2=$('#dcDlGo');if(dlg2)dlg2.onclick=function(){DLV.st='open';show('sched');setTimeout(function(){var b=$('#segS [data-m="dreq"]');if(b)b.click()},80)};
- var pin2=$('#dcInfoIn');if(pin2)pin2.onchange=function(){ingest([].slice.call(pin2.files));pin2.value=''};var pid=$('#dcInfoDel');if(pid)pid.onclick=function(){if(!confirm('Delete project information from this browser?'))return;PINFO={rows:{},t:Date.now(),file:''};PXSIG='~';kvSet('pinfo',PINFO);renderDC()};
- $('#dcSrv').onclick=function(){refreshUploadRegistry();remoteInit(true).then(function(){refreshProjects()})};$('#dcClr').onclick=function(){if(!confirm('Delete all data stored in this browser?'))return;FILES.length=0;HIST={};META.projects=null;META.snaps=null;META.src='';DCLOG=[];PINFO={rows:{},t:Date.now(),file:''};PXSIG='~';kvSet('pinfo',PINFO);kvSet('files',[]);kvSet('dim',{});kvSet('dclog',[]);REM.tried=false;realSet(false);if(typeof SIM!=='undefined'&&SIM&&!GH_ON)ghostSet(true);renderDC()};
- B.onclick=function(e){var o=e.target.closest('[data-dcopen]'),d=e.target.closest('[data-dcdel]');if(o){DS_.touched=1;DS_.src=o.dataset.dcopen;DS_.page='a';show('dash')}if(d){var c=d.dataset.dcdel;for(var i=FILES.length-1;i>=0;i--)if(FILES[i].code===c)FILES.splice(i,1);delete HIST[c];saveFiles();refreshProjects()}}}
+ B.innerHTML='<div class="dcw"><div class="dcgrid">'+right+'</div></div>';$('#fiStats').innerHTML='<span class="ms"><b>'+fa(PR.length)+'</b> Projects</span><span class="ms"><b>'+fa(snaps)+'</b> Versions</span>';
+ B.onclick=function(e){var o=e.target.closest('[data-dcopen]');if(o){DS_.touched=1;DS_.src=o.dataset.dcopen;DS_.page='a';show('dash')}}
+}
 // ═════ Official Mailing (3.31.0): 13 letter types, verification path, smart assistant, attachment ═════
 var ROLE={'د':'Project manager','ر':'Site supervisor','س':'Inspector','م':'Finance manager','ا':'CEO'},ACTAS='د',LTSN={draft:['draft','n'],route:['On the way to approval','y'],ret:['bounced back','r'],ok:['Confirmed','g']};
 var LTC=[['to','t','Recipient',{team:1}]];
@@ -4663,10 +4695,10 @@ document.addEventListener('click',function(e){var tr0=e.target.closest&&e.target
  if(b.dataset.upx){if(confirm('Discard all unsaved changes?')){UPD.code='';UPD.chk={};renderUpd()}return}
  if(b.dataset.up100){var tr=b.closest('tr');updRow(tr,'p',100);return}
  if(b.id==='upSave'){updSave();return}if(b.id==='upCsv'){updExport('csv');return}if(b.id==='upXml'){updExport('xml');return}});
-function updImport(){var inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.csv,.tsv,.txt,.xml,.mpp';inp.onchange=async function(){var f=inp.files&&inp.files[0];if(!f||!UPD.code)return;var ext=f.name.split('.').pop().toLowerCase(),nm=UPD.code+'_'+updIso(updToday())+'.'+ext;if(UPD.dirty&&!confirm('Unsaved changes will be overwritten by the file. Continue?'))return;var nf;try{nf=new File([f],nm,{type:f.type})}catch(e){nf=f}toast('Reading '+f.name+' As today\'s version of the project '+UPD.code+'…');try{await ingest([nf])}catch(e){toast('not read: '+(e.message||e))}UPD.code='';setTimeout(renderUpd,800)};inp.click()}
+function updImport(){var inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.csv,.tsv,.txt,.xml,.mpp';inp.onchange=async function(){var f=inp.files&&inp.files[0];if(!f||!UPD.code)return;if(/^\d{3,6}[_-]/.test(f.name)&&f.name.split(/[_-]/)[0]!==String(UPD.code)){toast('The file belongs to another project.');return}var ext=f.name.split('.').pop().toLowerCase(),nm=UPD.code+'_'+updIso(updToday())+'.'+ext;if(UPD.dirty&&!confirm('Unsaved changes will be overwritten by the file. Continue?'))return;var nf;try{nf=new File([f],nm,{type:f.type})}catch(e){nf=f}toast('Reading '+f.name+' As today\'s version of the project '+UPD.code+'…');try{await ingest([nf])}catch(e){toast('not read: '+(e.message||e))}UPD.code='';setTimeout(renderUpd,800)};inp.click()}
 function updBuild(){if(!UPD.T)return null;updFix(true);var T=UPD.T.map(function(t){var c={};for(var k in t)if(k!=='L'&&k!=='isNew')c[k]=t[k];if(c.f<c.s)c.f=c.s;return c});return {T:T}}
-async function updSave(){var R=updBuild();if(!R)return;var b=$('#upSave');b.disabled=true;b.textContent='Saving…';
- try{var fn=UPD.code+'_'+updIso(updToday())+'.xml',P2=dashMeta(mkProj(fn,R.T),fn);var how=addP(P2);try{SSIG='';PXSIG='~'}catch(e){}await saveFiles();try{storePush('upload')}catch(e){}UPD.dirty=0;UPD.hist=[];UPD.snap=P2.snap;UPD.code='';toast('✓ New version saved ('+how+') · پیشرفت '+fa(Math.round(actNow(P2)*10)/10)+'%');try{dlog('ok','Online editing of the program · '+fn)}catch(e){}}catch(e){toast('Not saved: '+(e.message||e))}
+async function updSave(){if(!excelReady(UPD.code)){toast('Upload an Excel schedule for this active project first.');return}var R=updBuild();if(!R)return;var b=$('#upSave');b.disabled=true;b.textContent='Saving…';
+ try{var fn=UPD.code+'_'+updIso(updToday())+'.xml',P2=dashMeta(mkProj(fn,R.T),fn);var how=addP(P2);try{SSIG='';PXSIG='~'}catch(e){}await saveFiles();if(!await storePush('upload',[String(UPD.code)]))throw Error('Schedule save not confirmed.');UPD.dirty=0;UPD.hist=[];UPD.snap=P2.snap;UPD.code='';toast('✓ New version saved ('+how+') · پیشرفت '+fa(Math.round(actNow(P2)*10)/10)+'%');try{dlog('ok','Online editing of the program · '+fn)}catch(e){}}catch(e){toast('Not saved: '+(e.message||e))}
  b.textContent='Save new version';renderUpd()}
 function updDl(name,txt,type){var bl=new Blob([txt],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function updExport(kind){var R=updBuild();if(!R)return;var T=R.T,nm=UPD.code+'_'+updIso(updToday());
@@ -4730,28 +4762,18 @@ window.VXMIND=(function(){var aNorm=function(t){return String(t||'').toLowerCase
 setTimeout(function(){VXMIND.pull();var b=window.VX_CTX;window.VX_CTX=function(q){var a='';try{a=b?b(q):''}catch(e){}var m='';try{m=VXMIND.context(q)}catch(e){m=''}return m+'\n'+a}},800);
 setTimeout(function(){try{VXMIND.loop()}catch(e){}},60000);
 
-/* 3.94: Short loading guide */
-var _rdc94=renderDC;renderDC=function(){var r=_rdc94.apply(this,arguments);try{var B=$('#fiBody');if(B&&!B.querySelector('.upguide')){var d=document.createElement('details');d.className='card upguide';var op=false;try{op=localStorage.getItem('upGuide')==='1'}catch(e){}d.open=op;d.style.cssText='grid-column:1/-1;width:100%;box-sizing:border-box;padding:12px 18px;margin-bottom:12px;font-size:13px;line-height:1.9';
- d.innerHTML='<summary style="cursor:pointer;font-weight:700">Upload guide <span class="mu" style="font-weight:400">— File name, formats, mpp</span></summary><ol style="margin:8px 0 0;padding-inline-start:20px;columns:2 320px;column-gap:32px">'
- +'<li><b>File name:</b> Project code, underscore, version date in the Gregorian calendar, for example <code dir="ltr">1002_2026-11-21.xlsx</code>. The project code is the same as the code in the project list.</li>'
- +'<li><b>Schedule:</b> Excel export from MS Project (columns: Name, Start, Finish, % Complete, and preferably WBS, Baseline, and Weight), an XML file, or the file itself <b>mpp</b>.</li>'
- +'<li><b>mpp file:</b> The conversion bot reads it within about 15 minutes and automatically imports it into the Dashboard.</li>'
- +'<li><b>Project information:</b> Project_information file (specifications, client, supervisor, etc.). <b>Delay report:</b> Delay forms file.</li>'
- +'<li>Each file remains on the server after upload and is visible on all devices. A newer version of a project replaces the previous one, which remains in the history.</li>'
- +'<li>To edit progress percentages or dates, or create and modify activities, go to the tab <b>“Schedule”</b> Go.</li></ol>';
- d.addEventListener('toggle',function(){try{localStorage.setItem('upGuide',d.open?'1':'0')}catch(e){}});B.insertBefore(d,B.firstChild)}mppCard()}catch(e){}return r};
-/* 3.96: The status of the files mpp — Which project, when it was uploaded, converted or in the bot queue */
-function mppCard(){var B=$('#fiBody'),CL=window.VX_CLOUD;if(!B||!CL||!CL.on)return;/* VX-191: only on the Upload page and its MPP files view — before, the minute timer pushed this list into File report and other pages */if(cur!=='files'||(FT_.tab!=='dc'&&FT_.tab!=='mpp')||(B.dataset.fv&&B.dataset.fv!=='mpp'&&B.dataset.fv!=='dc'))return;var c=B.querySelector('.mppcard');if(!c){c=document.createElement('div');c.className='card mppcard';c.style.cssText='grid-column:1/-1;width:100%;box-sizing:border-box;padding:14px 18px;margin-bottom:12px';var g=B.querySelector('.upguide');B.insertBefore(c,g?g.nextSibling:B.firstChild)}
- if(Date.now()-(mppCard.t||0)<20000&&mppCard.h){c.innerHTML=mppCard.h;return}mppCard.t=Date.now();
- CL.listFiles('msp-bi').then(function(L){var have={};L.forEach(function(f){have[f.name]=f});var M=L.filter(function(f){return /\.mpp$/i.test(f.name)}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
-  var PN={};try{dProjects().forEach(function(p){PN[p.code]=p.fa||p.en})}catch(e){}
+
+function mppCard(){var B=$('#fiBody'),CL=window.VX_CLOUD;if(!B||!CL||!CL.on)return;/* VX-191: only on the Upload page and its MPP files view — before, the minute timer pushed this list into File report and other pages */if(cur!=='files'||FT_.tab!=='mpp'||(B.dataset.fv&&B.dataset.fv!=='mpp'&&B.dataset.fv!=='dc'))return;var c=B.querySelector('.mppcard');if(!c){c=document.createElement('div');c.className='card mppcard';c.style.cssText='grid-column:1/-1;width:100%;box-sizing:border-box;padding:14px 18px;margin-bottom:12px';var g=B.querySelector('.upguide');B.insertBefore(c,g?g.nextSibling:B.firstChild)}
+ c.textContent='Checking conversions…';
+ CL.listFiles('msp-bi').then(function(L){var have={};L.forEach(function(f){have[f.name]=f});var M=L.filter(function(f){return /\.mpp$/i.test(f.name)&&registeredCode(f.name.split(/[_-]/)[0])}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  var PN={};try{uploadProjects().forEach(function(p){PN[p.code]=p.fa||p.en})}catch(e){}
   var rows=M.map(function(f){var m=f.name.match(/^(\d{3,6})[_-](\d{4}-\d{2}-\d{2})/),code=m?m[1]:'',x=have[f.name.slice(0,-4)+'.xml'],done=x&&(x.ts||0)>=(f.ts||0),mins=Math.round((Date.now()-(f.ts||0))/6e4),st;
    if(!m)st='<span class="chip" style="background:#d6473b22;color:#d6473b">Invalid filename — must be projectcode_date</span>';
-   else if(done)st='<span class="chip" style="background:#1f9d6b22;color:#1f9d6b">✓ Converted and entered the dashboard · '+jdt(x.ts)+'</span>';
+   else if(done)st='<span class="chip" style="background:#1f9d6b22;color:#1f9d6b">✓ Converted to XML · '+jdt(x.ts)+'</span>';
    else if(mins<=30)st='<span class="chip" style="background:#f2b64033;color:#a26b00">In the robot queue · '+fa(mins)+' minute ago</span>';
    else st='<span class="chip" style="background:#d6473b22;color:#d6473b">Not yet converted ('+fa(mins)+' minutes) — Resend the file or notify</span>';
    return '<tr><td><b>'+esc(PN[code]||(code?'کد '+code:'—'))+'</b>'+(code?' <span class="mu fa" style="font-size:11px">'+code+'</span>':'')+'</td><td class="fa">'+(m?jdt(Date.parse(m[2])):'—')+'</td><td dir="ltr" style="font-size:12px">'+esc(f.name)+'</td><td class="fa mu" style="font-size:12px">'+(f.ts?jdt(f.ts):'')+'</td><td>'+st+'</td></tr>'}).join('');
-  var h='<h3 style="margin:0 0 8px;font-size:15px">MS Project files (mpp)</h3>'+(M.length?'<div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Project</th><th>Version date</th><th>File</th><th>Upload</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="mu" style="margin:0">Still the file mpp Not loaded. file with the name <span dir="ltr">Project code_datempp</span> Leave it in the section below; Its status is displayed here.</p>');
+  var h='<h3 style="margin:0 0 8px;font-size:15px">MS Project files (mpp)</h3>'+(M.length?'<div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th>Project</th><th>Version date</th><th>File</th><th>Upload</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="mu" style="margin:0">No MPP conversions for active projects.</p>');
   mppCard.h=h;if(c.isConnected)c.innerHTML=h}).catch(function(){c.innerHTML='<p class="mu" style="margin:0">Could not read the status of MPP files.</p>'})}
 setInterval(function(){var B=$('#fiBody');if(cur==='files'&&document.visibilityState==='visible'&&B&&B.dataset.fv==='mpp'){mppCard.t=0;mppCard()}},60000);
 /* 3.97: A version that does not have a base program (eg mpp without Baseline) It made the delays zero.
@@ -4759,7 +4781,7 @@ setInterval(function(){var B=$('#fiBody');if(cur==='files'&&document.visibilityS
 function noBase(T){return !T.some(function(t){return t.bs&&t.bf&&(t.bs!==t.s||t.bf!==t.f)})}
 function inheritBase(T,src){var byWN={},byN={},byW={};src.forEach(function(t){if(!t.bs||!t.bf)return;byWN[(t.w||'')+'|'+t.n]=t;if(!byN[t.n])byN[t.n]=t;if(t.w)byW[t.w]=t});var hit=0;
  T.forEach(function(t){var m=byWN[(t.w||'')+'|'+t.n]||byN[t.n]||(t.w==='0'?byW['0']:null);if(m){t.bs=m.bs;t.bf=m.bf;if(!(t.wt>0)&&m.wt>0)t.wt=m.wt;hit++}else{t.bs=null;t.bf=null}});return hit}
-function rebuildP(P,T){var fn=P.file;var c=T.map(function(t){var o={};for(var k in t)if(k!=='W'&&k!=='d')o[k]=t[k];return o});return dashMeta(mkProj(fn,c),fn)}
+function rebuildP(P,T){var fn=P.file;var c=T.map(function(t){var o={};for(var k in t)if(k!=='W'&&k!=='d')o[k]=t[k];return o});return Object.assign(dashMeta(mkProj(fn,c),fn),{excelBase:P.excelBase})}
 var _addP97=addP;addP=function(P){try{if(P&&P.tasks&&noBase(P.tasks)){var prev=FILES.filter(function(x){return x.code===P.code})[0];if(prev&&prev!==P&&!noBase(prev.tasks)){var T=P.tasks.map(function(t){return Object.assign({},t)});if(inheritBase(T,prev.tasks)){P=rebuildP(P,T);try{dlog('ok','Baseline «'+P.file+'» It was taken from the previous version of Excel')}catch(e){}}}else setTimeout(function(){baseRepair(P.code)},500)}}catch(e){}return _addP97(P)};
 var BREP={};
 async function baseRepair(code){var CL=window.VX_CLOUD;if(!CL||!CL.on||BREP[code])return;var P=FILES.filter(function(x){return x.code===code})[0];if(!P||!noBase(P.tasks))return;BREP[code]=1;
@@ -5202,7 +5224,7 @@ function vBox(){var B=$('#fiBody');if(!B)return;var g=B.querySelector('.dcl .ghb
   +(GHS.tok?'<input type="password" id="vPw" placeholder="Admin password" autocomplete="new-password" style="min-width:150px"><button type="button" class="btn dark" id="vSave">Store keys on the server</button>':(j?'<input type="password" id="vPw" placeholder="Admin password" autocomplete="current-password" style="min-width:150px"><button type="button" class="btn dark" id="vOpen">Open</button>':''))+'</div>';
  if(!g.isConnected)return;g.insertAdjacentHTML('afterend',h);
  var sv=$('#vSave');if(sv)sv.onclick=async function(){var pw=($('#vPw').value||'');if(pw.length<6){toast('Admin password is at least 6 characters long');return}sv.disabled=true;try{var o={};try{o=JSON.parse(localStorage.getItem('vaultKeys')||'{}')}catch(e){}o.gh=GHS.tok;var ck=null;try{var r=await fetch('../shared/ai/config.json?t='+Date.now(),{cache:'no-store'});if(r.ok)ck=await r.json()}catch(e){}if(ck&&ck.k)o.coarena=ck.k;var enc=await vEnc(o,pw);await VX_ADMIN.put('shared/vault.json',enc);VLT.j=enc;try{localStorage.setItem('vaultKeys',JSON.stringify(o))}catch(e){}toast('✓ The keys were stored encrypted on the server');vBox()}catch(e){toast('Not saved: '+(e.message||e));sv.disabled=false}};
- var op=$('#vOpen');if(op)op.onclick=async function(){var pw=($('#vPw').value||'');op.disabled=true;try{var o=await vDec(VLT.j,pw);vApply(o);toast('✓ This browser has connected to the server');try{localStorage.removeItem('ghHash')}catch(e){}renderDC();storePush('vault')}catch(e){toast('The password is not correct');op.disabled=false}};}
+ var op=$('#vOpen');if(op)op.onclick=async function(){var pw=($('#vPw').value||'');op.disabled=true;try{var o=await vDec(VLT.j,pw);vApply(o);toast('✓ This browser has connected to the server');try{localStorage.removeItem('ghHash')}catch(e){}renderFiles();storePush('vault')}catch(e){toast('The password is not correct');op.disabled=false}};}
 /* 3.77: login gate (shared/gate.js) — admin login unlocks the vault; admin manages users; logout */
 async function vxAfterLogin(){var pw='';try{pw=sessionStorage.getItem('vxPw')||''}catch(e){}if(!pw)return;try{sessionStorage.removeItem('vxPw')}catch(e){}if(GHS.tok)return;try{var j=await vLoad();if(!j)return;var o=await vDec(j,pw);vApply(o);try{localStorage.removeItem('ghHash')}catch(e){}toast('✓ Admin keys loaded from server');dcSoft()}catch(e){}}
 window.addEventListener('vx-login',function(){vxAfterLogin()});setTimeout(vxAfterLogin,1200);
@@ -5231,7 +5253,7 @@ function upDone(){if(!UPQ)return;UPQ.done=Date.now();upPaint()}
 function upPaint(){var B=$('#fiBody');if(!B||!UPQ)return;var el=B.querySelector('#upq');if(!el){var a=B.querySelector('.dcl .fdz');if(!a)return;a.insertAdjacentHTML('afterend','<div id="upq" class="dcinfo"></div>');el=B.querySelector('#upq')}
  var F=UPQ.f,tot=F.reduce(function(s,x){return s+x.s},0),dn=F.reduce(function(s,x){return s+x.s*(x.st==='ok'?1:x.p)},0),ok=F.filter(function(x){return x.st==='ok'}).length,er=F.filter(function(x){return x.st==='err'}).length,pc=tot?Math.round(dn/tot*100):0;
  var ST={wait:['Queued','nn'],run:['Sending','run'],ok:['✓ Saved','ok'],err:['✗ Failed','no']};
- el.innerHTML='<div class="upqh"><b>'+(UPQ.done?(er?'Sending finished with '+fa(er)+' Error':'✓ All files are saved on the server'):'Sending to server…')+'</b><small>'+fa(ok)+' from '+fa(F.length)+' File · '+fszU(dn)+' from '+fszU(tot)+' · '+fa(pc)+'%</small>'+(UPQ.done?'<button type="button" class="fx" id="upqX" aria-label="Close">✕</button>':'')+'</div><div class="upbar"><i style="width:'+pc+'%"></i></div>'
+ el.innerHTML='<div class="upqh"><b>'+(UPQ.done?(er?'Sending finished with '+fa(er)+' Error':'File transfer complete · check Project status for schedule verification'):'Sending to server…')+'</b><small>'+fa(ok)+' from '+fa(F.length)+' File · '+fszU(dn)+' from '+fszU(tot)+' · '+fa(pc)+'%</small>'+(UPQ.done?'<button type="button" class="fx" id="upqX" aria-label="Close">✕</button>':'')+'</div><div class="upbar"><i style="width:'+pc+'%"></i></div>'
   +'<div class="upql">'+F.map(function(x){var t=ST[x.st];return '<div class="upqi"><div class="upqt"><span dir="ltr">'+esc(x.n)+'</span><span class="svb2 svb '+t[1]+'">'+t[0]+(x.st==='run'?' '+fa(Math.round(x.p*100))+'%':'')+'</span></div><small>'+esc(upInfo(x.n))+' · '+fszU(x.s)+(x.e?' · <b style="color:#d6473b">'+esc(x.e)+'</b>':'')+'</small><div class="upbar sm"><i class="'+t[1]+'" style="width:'+Math.round((x.st==='ok'?1:x.p)*100)+'%"></i></div></div>'}).join('')+'</div>';
  var xb=el.querySelector('#upqX');if(xb)xb.onclick=function(){UPQ=null;el.remove()}}
 /* 3.79: on our own server (hub), uploads go straight to the server: PUT /api/v1/files/msp-bi/<name>; every browser lists and loads them. */
@@ -5240,10 +5262,47 @@ var HUBF=!VXDEMO&&!/github\.io$/i.test(location.hostname)&&location.protocol!=='
 /* 3.82: on GitHub Pages, uploads go to VERTEX Cloud (Cloudflare Worker + KV): no key, every device sees them. */
 var CLOUDF=!VXDEMO&&!HUBF&&!!(window.VX_CLOUD&&VX_CLOUD.on);
 async function hubUp(f){var r=await fetch('/api/v1/files/msp-bi/'+encodeURIComponent(f.name),{method:'PUT',headers:{Authorization:'Bearer '+hubTok(),'Content-Type':'application/octet-stream'},body:f});if(!r.ok){var j={};try{j=await r.json()}catch(e){}throw new Error(j.error||('HTTP '+r.status))}return r.json()}
-var _ing78=ingest;ingest=async function(list,fromSrv){if(CLOUDF&&GHS.loading)await GHS.loading;if((HUBF&&hubTok()||CLOUDF)&&!fromSrv){var up=0,er=[];upStart(list);for(var i=0;i<list.length;i++){try{upSet(i,'run',0);if(CLOUDF)await VX_CLOUD.putFileP('msp-bi',list[i],function(l,t){upSet(i,'run',l/t)});else await hubUp(list[i]);upSet(i,'ok',1);up++;INB.names[list[i].name]=1}catch(e){upSet(i,'err',0,e.message||e);er.push(list[i].name+': '+(e.message||e))}}upDone();
-  if(up)toast('✓ '+fa(up)+' The file was saved on the server');if(er.length)toast('Failed to save on server: '+er[0]);try{var dn=JSON.parse(localStorage.getItem('inboxDone')||'{}');list.forEach(function(f){dn[f.name]='up'});localStorage.setItem('inboxDone',JSON.stringify(dn))}catch(e){}INB.t=0}
- var mp=list.filter(function(f){return /\.mpp$/i.test(f.name)});if(mp.length){list=list.filter(function(f){return !/\.mpp$/i.test(f.name)});toast('File MS Project ('+fa(mp.length)+') saved on the server; The conversion robot will read it in about 15 minutes and automatically enter the dashboard');try{dlog('ok','mpp In the conversion queue: '+mp.map(function(f){return f.name}).join('، '))}catch(e){}mppCard.t=0;setTimeout(mppCard,1500);if(!list.length){setTimeout(function(){inboxPull(true)},300);return}}
- var r=await _ing78(list);if((HUBF||CLOUDF)&&!fromSrv)setTimeout(function(){inboxPull(true)},300);return r};
+var importQueue=Promise.resolve();
+function ingest(list,fromSrv,selection){
+ var tc=CLOUDF&&VX_CLOUD.tenant();
+ var job=importQueue.then(async function(){
+  if(window.VXDEMO||window.VX_RO)throw Error('This workspace is read-only.');
+  if(CLOUDF){
+   if(GHS.loading)await GHS.loading;
+   if(!GHS.rt&&!GHS.empty)throw Error('Wait for the project list to load.');
+   await VX_PD.reload();
+   if(tc!==VX_CLOUD.tenant())throw Error('Workspace changed. Reload this page.')
+  }
+  var seen=new Set(),online=CLOUDF||(HUBF&&hubTok());
+  if(!fromSrv){
+   list.forEach(function(f){
+    if(selection!=='delays')scheduleTarget(f.name,selection);
+    var id=f.name.toLowerCase().replace(/^(\d+)-/,'$1_').replace(/\.[^.]+$/,'');
+    if(seen.has(id))throw Error('Only one file per code and date can be uploaded together.');
+    seen.add(id)
+   });
+   upStart(list)
+  }
+  async function accept(f,i){
+   if(selection!=='delays'&&!(fromSrv&&/delay|تأخیر|تاخیر/i.test(f.name)))scheduleTarget(f.name,selection);
+   if(CLOUDF&&tc!==VX_CLOUD.tenant())throw Error('Workspace changed.');
+   if(fromSrv)return;
+   upSet(i,'run',0);
+   if(CLOUDF)await VX_CLOUD.putFileP('msp-bi',f,function(l,t){upSet(i,'run',l/t)});
+   else if(online)await hubUp(f);
+   if(CLOUDF&&tc!==VX_CLOUD.tenant())throw Error('Workspace changed.');
+   if(online){
+    INB.names[f.name]=1;INB.t=0;
+    try{var done=JSON.parse(localStorage.getItem('inboxDone')||'{}');done[f.name]='up';localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}
+   }
+   upSet(i,'ok',1)
+  }
+  try{return await processImports(list,accept,selection,fromSrv)}
+  finally{if(!fromSrv){upDone();if(online)setTimeout(function(){inboxPull(true)},300)}}
+ });
+ importQueue=job.catch(function(e){dlog('err',e.message)});
+ return job
+}
 var INB_URL='https://github.com/danialmor/VERTEX/upload/main/msp-bi/data/inbox';
 async function inboxPull(force){if(INB.busy)return;INB.busy=true;INB.busy=false;if(inboxPull.p)return inboxPull.p;return (inboxPull.p=inboxPull2(force).finally(function(){inboxPull.p=null}))}
 async function inboxPull2(force){if(INB.busy)return;if(!force&&INB.files&&Date.now()-INB.t<60000)return;INB.busy=true;
@@ -5259,13 +5318,23 @@ async function inboxPull2(force){if(INB.busy)return;if(!force&&INB.files&&Date.n
   }
   var done={};try{done=JSON.parse(localStorage.getItem('inboxDone')||'{}')||{}}catch(e){}/* VX-117: keep the list in memory too — when storage is full the save fails and every pull re-read all files (phone froze) */INB.done=INB.done||{};for(var dk in INB.done)if(!done[dk])done[dk]=INB.done[dk];
   var have=function(x){var m=String(x.name).match(/^(\d{3,6})[_-](\d{4})-(\d{2})-(\d{2})\.xlsx$/i);if(!m)return false;var d=Date.UTC(+m[2],+m[3]-1,+m[4]),P=FILES.filter(function(f){return f.code===m[1]})[0];return !!P&&(P.snap===d||P.snap>d||(HIST[m[1]]||[]).some(function(h){return h.d===d}))};/* VX-117: a version already loaded from the online store is not downloaded and parsed again (new phones froze for minutes) */L.forEach(function(x){if(done[x.name]!==x.sha&&have(x)){done[x.name]=x.sha;INB.done[x.name]=x.sha}});try{localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}
-  var todo=L.filter(function(x){return done[x.name]!==x.sha&&done[x.name]!=='up'});if(HUBF||CLOUDF)L.forEach(function(x){if(done[x.name]==='up')done[x.name]=x.sha});
-  if(todo.length){var F=[];for(var i=0;i<todo.length;i++){try{var b=await (await fetch(todo[i].download_url,{cache:'no-store',headers:HUBF?{Authorization:'Bearer '+hubTok()}:{}})).blob();F.push(new File([b],todo[i].name))}catch(e){}}
-   todo.forEach(function(x){INB.done[x.name]=x.sha});if(F.length){todo.forEach(function(x){done[x.name]=x.sha});try{localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}await ingest(F,true);toast('✓ '+fa(F.length)+' The file was loaded from the server')}}
- }finally{INB.busy=false}if(cur==='files'&&FT_.tab==='dc')inBox()}
-function inBox(){var B=$('#fiBody');if(!B||B.dataset.fv!=='dc')return;var g=B.querySelector('.dcl .fdz');if(!g||!g.isConnected)return;var old=B.querySelector('.inbx');if(old)old.remove();var L=INB.files;
+  var todo=L.filter(function(x){
+   if(done[x.name]===x.sha||done[x.name]==='up')return false;
+   if(/delay|تأخیر|تاخیر/i.test(x.name))return true;
+   try{scheduleTarget(x.name);return true}catch(e){return false}
+  });if(HUBF||CLOUDF)L.forEach(function(x){if(done[x.name]==='up')done[x.name]=x.sha});
+  if(todo.length){var F=[];for(var i=0;i<todo.length;i++){try{var response=await fetch(todo[i].download_url,{cache:'no-store',headers:HUBF?{Authorization:'Bearer '+hubTok()}:{}});
+    if(!response.ok)continue;var b=await response.blob();F.push(new File([b],todo[i].name))}catch(e){}}
+   if(F.length){
+    var received=await ingest(F,true);
+    todo.forEach(function(x){if(received.has(x.name))INB.done[x.name]=done[x.name]=x.sha});
+    try{localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}
+   }}
+ }catch(e){dlog('warn',e.message);
+ }finally{INB.busy=false}if(cur==='files'&&FT_.tab==='history')inBox()}
+function inBox(){var B=$('#fiBody');if(!B||B.dataset.fv!=='history')return;var g=B.querySelector('#archiveAnchor');if(!g||!g.isConnected)return;var old=B.querySelector('.inbx');if(old)old.remove();var L=INB.files;
  if(HUBF||CLOUDF){
-  var G={},adm=!!(window.VX_USER&&VX_USER.role==='admin')||HUBF;(L||[]).forEach(function(x){var m=/^(\d{3,6})_/.exec(x.name),k=m?m[1]:'other';(G[k]=G[k]||[]).push(x)});
+  var G={},adm=!!(window.VX_USER&&VX_USER.role==='admin')||HUBF;(L||[]).forEach(function(x){var m=/^(\d{3,6})[_-]/.exec(x.name),k=m?m[1]:'other';if(m&&!projectAllowed(k))return;(G[k]=G[k]||[]).push(x)});
   var active=uploadProjects(),byCode=new Map(active.map(function(p){return [p.code,p.fa]}));
   var keys=active.map(function(p){return p.code}).filter(function(k){return G[k]});
   Object.keys(G).forEach(function(k){if(!byCode.has(k)&&k!=='other'){G.other=(G.other||[]).concat(G[k]);delete G[k]}});
@@ -5273,8 +5342,8 @@ function inBox(){var B=$('#fiBody');if(!B||B.dataset.fv!=='dc')return;var g=B.qu
   var pn=function(k){return byCode.get(k)||'Other files'};
   var list=L===null?'<small>Reading server list…</small>':!L.length?'<small>There is no file on the server yet.</small>':keys.map(function(k){var F=G[k].slice().sort(function(a,b){return a.name<b.name?1:-1});
    return '<details class="upg"'+(keys.length<3?' open':'')+'><summary><b>'+esc(k==='other'?'':k)+'</b> '+esc(pn(k))+' <span class="svb2 svb ok">✓ '+fa(F.length)+' file on the server</span><small> · the last: '+esc(F[0].name.replace(/^\d+_/,'').replace(/\.\w+$/,''))+'</small></summary><div class="upl">'+F.map(function(x){return '<div><span dir="ltr">'+esc(x.name)+'</span><small>'+(x.by?esc(x.by)+(x.ts?' · '+jdt(x.ts*1000):''):'')+'</small>'+(adm&&x.cloud?'<button type="button" class="fx" data-updel="'+esc(x.name)+'" title="Delete from server" aria-label="Delete">✕</button>':'')+'</div>'}).join('')+'</div></details>'}).join('');
-  var hh='<div class="dcinfo inbx upbox"><div class="uphd"><b>☁ Files on server</b> <span class="svb2 svb ok">'+(CLOUDF?'Online · Cloudflare':'Our own server')+'</span><button type="button" class="btn light" id="inRe" title="Refresh">⟳</button></div><small>'+(CLOUDF||hubTok()?'Files you drop below are saved online and visible to all users and devices.':'To save on the server, first log in from the login page.')+(L&&L.length?' · '+fa(L.length)+' file in '+fa(keys.length)+' group':'')+'</small><div class="upgs">'+list+'</div></div>';
-  var dz=B.querySelector('.dcl .fdz');(dz||g).insertAdjacentHTML(dz?'afterend':'beforebegin',hh);
+  var hh='<div class="dcinfo inbx upbox"><div class="uphd"><b>☁ Files on server</b> <span class="svb2 svb ok">'+(CLOUDF?'Online · Cloudflare':'Our own server')+'</span><button type="button" class="btn light" id="inRe" title="Refresh">⟳</button></div><small>'+(CLOUDF||hubTok()?'Original files stored on the server.':'To save on the server, first log in from the login page.')+(L&&L.length?' · '+fa(L.length)+' file in '+fa(keys.length)+' group':'')+'</small><div class="upgs">'+list+'</div></div>';
+  var dz=B.querySelector('#archiveAnchor');(dz||g).insertAdjacentHTML(dz?'afterend':'beforebegin',hh);
   var re0=$('#inRe');if(re0)re0.onclick=function(){re0.disabled=true;inboxPull(true)};
   B.querySelectorAll('[data-updel]').forEach(function(b){b.onclick=async function(){var n=b.dataset.updel;if(!confirm('«'+n+'» Deleted from the server? (Its uploaded data will remain in the dashboard until you delete it as well)'))return;b.disabled=true;try{await VX_CLOUD.delFile('msp-bi',n);delete INB.names[n];INB.files=(INB.files||[]).filter(function(x){return x.name!==n});toast('Deleted');inBox()}catch(e){toast('Not deleted: '+(e.message||e));b.disabled=false}}});
   return}
@@ -5284,7 +5353,7 @@ function inBox(){var B=$('#fiBody');if(!B||B.dataset.fv!=='dc')return;var g=B.qu
  g.insertAdjacentHTML('beforebegin',h);var re=$('#inRe');if(re)re.onclick=function(){re.disabled=true;inboxPull(true)}}
 setTimeout(function(){inboxPull(false)},2500);
 (function hdBtn(){var seg=document.getElementById('segS');if(!seg){setTimeout(hdBtn,800);return}if(document.getElementById('hdTg'))return;var b=document.createElement('button');b.type='button';b.id='hdTg';b.className='hdtg';var paint=function(){b.textContent=HD?'✓ Hide completed':'✓ Done show';b.classList.toggle('on',HD);b.title=HD?'100% activities are not shown; Click to view':'Tap to hide completed activities'};paint();b.onclick=function(){HD=!HD;try{localStorage.setItem('pcHideDone',HD?'1':'0')}catch(e){}paint();try{drawSched()}catch(e){}};seg.parentNode.insertBefore(b,seg.nextSibling)})();
-var _rDC75=renderDC;renderDC=function(){_rDC75();try{if(CLOUDF){var Bq=$('#fiBody');if(Bq)Bq.classList.add('dccloud')}}catch(e){}try{if($('#fiBody').dataset.fv==='dc'){inBox();if(INB.files===null)inboxPull(false);if(UPQ)upPaint()}}catch(e){}try{dcBadges();srvVerify(false)}catch(e){}try{if(VLT.j===undefined)vLoad().then(function(){if(cur==='files'){vBox()}});else{vBox()}}catch(e){}};
+
 /* 6.1.2: one project selection for every tab. The project picked in any tab (Projects, Schedule, Dashboard, Performance, Update)
    is remembered (localStorage vxPick = PX uid or 'all') and applied to the next tab, so switching tabs no longer drops or changes it. */
 (function(){var K='vxPick';
@@ -5387,10 +5456,8 @@ var _rDC75=renderDC;renderDC=function(){_rDC75();try{if(CLOUDF){var Bq=$('#fiBod
 })();
 
 try{(function(){
-/* VX-025 · Dashboard data source: «loading" (uploaded Excel/MPP files, as before) or «plugin" (schedules in the plugin repository).
-   The choice is per subscription (stored in the plugin index doc as dashSource) and switches every tab of the dashboard; the uploaded data is
-   never overwritten — while «plugin" is on, saving of the uploaded store is paused and the uploaded projects are restored when switching back. */
-var MODE='upload',UP=null,busy=false;var SRC_={};try{MODE=localStorage.getItem('vxDashSrc')||'upload'}catch(e){}
+// The dashboard may use MSP progress, but the Excel schedule store is never swapped.
+var MODE='upload',busy=false,request=0;try{MODE=localStorage.getItem('vxDashSrc')||'upload'}catch(e){}
 function ms(v){if(v==null||v===''||v==='NA')return null;var t=Date.parse(String(v).length===10?v+'T00:00:00':v);return isFinite(t)?t:null}
 function num(v){var n=Number(v);return v==null||v===''||!isFinite(n)?null:n}
 function g(t,k){return t?(t[k]!=null?t[k]:(t.Extra&&t.Extra[k]!=null?t.Extra[k]:null)):null}
@@ -5493,27 +5560,37 @@ window.VXScheduleReport=function(panel,snapshot,stamp,name){
  }
  if(typeof fitBoxes==='function')fitBoxes();
 };
-function slackDays(v){var n=num(v);return n==null?null:Math.round(n/480*10)/10}
-function toT(t){var tr=function(x){return x===true||x===1||String(x).toLowerCase()==='true'};return {w:String(g(t,'Wbs')||''),n:String(g(t,'Name')||''),sum:tr(g(t,'Summary')),s:ms(g(t,'Start')),f:ms(g(t,'Finish')),bs:ms(g(t,'BaselineStart')),bf:ms(g(t,'BaselineFinish')),p:num(g(t,'PercentComplete'))||0,wt:num(g(t,'PhysicalPercentComplete'))!=null?num(g(t,'PhysicalPercentComplete')):(num(g(t,'PercentComplete'))||0),crit:tr(g(t,'Critical')),res:String(g(t,'ResourceNames')||''),lv:num(g(t,'OutlineLevel')),st:'',sl:slackDays(g(t,'TotalSlack')),co:num(g(t,'Cost'))||0,bc:num(g(t,'BaselineCost'))||0,ac:num(g(t,'ActualCost'))||0,bp:num(g(t,'BCWP'))||0,bw:num(g(t,'BCWS'))||0,ea:num(g(t,'Cost'))||0,wp:null,wa:num(g(t,'PercentWorkComplete')),sp:num(g(t,'SPI')),cp:num(g(t,'CPI')),pr:'',nt:''}}
-function srcRerender(){try{PXSIG='~';SSIG='~'}catch(e){}try{if(typeof realSet==='function'&&FILES.length)realSet(true)}catch(e){}try{if(typeof cur!=='undefined'&&typeof show==='function')show(cur)}catch(e){}}
-// pause saving of the uploaded store while the plugin source is shown
-var _sf=saveFiles,_sp=storePush;saveFiles=function(){if(MODE==='plugin'&&UP)return Promise.resolve(false);return _sf.apply(this,arguments)};storePush=function(){if(MODE==='plugin'&&UP)return Promise.resolve(false);return _sp.apply(this,arguments)};
-(function(){var sp=storePull;storePull=function(){var r=sp.apply(this,arguments);return Promise.resolve(r).then(function(x){if(MODE==='plugin'){UP=null;usePlugin().catch(function(){})}return x})}})();
-async function usePlugin(){var R=window.VXPLREPO;if(!R)throw Error('The plugin repository is not ready');var idx=await R.index(true);if(!idx.projects.length)throw Error('There is no program in the plugin repository');
- var Ps=[];for(var i=0;i<idx.projects.length;i++){var pr=idx.projects[i];try{var sn=await R.open(pr);var T=(sn.Tasks||[]).filter(Boolean).map(toT).filter(function(t){return t.s&&t.f});var P=mkProj(pr.name,T);P.code=pr.link||('PL'+(i+1));P.report=pluginProgress(sn,pr.versions[0].t);P.snap=P.report&&!P.report.missing?P.report.end:pr.versions[0].t;P.src='plugin';Ps.push(P)}catch(e){console.warn('plugin project',pr.name,e)}}
- if(!Ps.length)throw Error('No programs were read from the repository');if(!UP)UP=FILES.slice();FILES.length=0;Ps.forEach(function(P){FILES.push(P)});srcRerender();return Ps.length}
-function useUpload(){if(UP){FILES.length=0;UP.forEach(function(P){FILES.push(P)});UP=null}srcRerender()}
+function srcRerender(){refreshProjects();if(cur==='dash')renderDash()}
+async function usePlugin(){
+ var seq=++request,scope=VX_CLOUD.tenant(),idx=await VXPLREPO.index(true);
+ if(scope!==VX_CLOUD.tenant())return 0;
+ var links=linkedPlugins(idx),reports=new Map();
+ for(var pair of links){
+  var code=pair[0],pr=pair[1];if(!pr)continue;
+  if(seq!==request||scope!==VX_CLOUD.tenant())return 0;
+  var base=FILES.find(function(p){return p.code===code});
+  try{
+   var snapshot=await VXPLREPO.open(pr),report=pluginProgress(snapshot,pr.versions[0].t);
+   if(report&&!report.missing&&excelReady(code))reports.set(code,{base:base,report:report})
+  }catch(e){console.warn('MSP details unavailable for '+code)}
+ }
+ if(seq!==request||scope!==VX_CLOUD.tenant())return 0;
+ pluginReports=reports;srcRerender();return reports.size
+}
+function useUpload(){request++;pluginReports.clear();srcRerender()}
+window.addEventListener('vxpl-repo',function(){if(MODE==='plugin'&&!busy)usePlugin().catch(function(){useUpload()})});
+window.addEventListener('vx-schedules-ready',function(){if(MODE==='plugin')usePlugin().catch(function(){useUpload()})});
 async function srcSet(mode,save){if(busy)return;busy=true;var prev=MODE;MODE=mode;try{localStorage.setItem('vxDashSrc',mode)}catch(e){}
- try{if(mode==='plugin'){var n=await usePlugin();if(typeof toast==='function')toast('The dashboard uses plugin data · '+n+' برنامه')}else{useUpload();if(typeof toast==='function')toast('The dashboard uses the uploaded data')}
+ try{if(mode==='plugin'){var n=await usePlugin();if(typeof toast==='function')toast('Linked MSP progress reports: '+n+'')}else{useUpload();if(typeof toast==='function')toast('The dashboard uses the uploaded data')}
   if(save&&window.VXPLREPO){var idx=await VXPLREPO.index(true);if(idx.dashSource!==mode){var nx=Object.assign({},idx,{dashSource:mode});await VXPLREPO.save(nx)}}}
  catch(e){MODE=prev;try{localStorage.setItem('vxDashSrc',prev)}catch(x){}if(prev!=='plugin')useUpload();if(typeof toast==='function')toast('Source change failed: '+e.message)}
  busy=false;srcMark()}
 function srcMark(){document.querySelectorAll('[data-vxsrc]').forEach(function(b){b.classList.toggle('on',b.dataset.vxsrc===MODE);b.setAttribute('aria-pressed',String(b.dataset.vxsrc===MODE))});var bd=document.getElementById('vxSrcBadge');if(bd)bd.hidden=MODE!=='plugin'}
 window.VXSRC={codes:function(){return FILES.map(function(P){return P.code+':'+P.tasks.length})},get:function(){return MODE},set:function(m){return srcSet(m,true)}};
 // settings panel (rail gear → display settings)
-var dd=drawDisp;{drawDisp=function(){dd.apply(this,arguments);var D=document.getElementById('disp');if(!D)return;var sec=document.createElement('div');sec.className='vxsrc';sec.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line2)';sec.innerHTML='<h4 style="margin:0 0 6px">Dashboard data source</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="fc" data-vxsrc="upload">File upload</button><button type="button" class="fc" data-vxsrc="plugin">Plugin (MSP LIVE)</button></div><small style="display:block;margin-top:6px;opacity:.75">All users on this subscription see every tab (Dashboard, project controls, Gantt, schedule…) using this same source. Uploaded data is not deleted.</small>';D.appendChild(sec);sec.querySelectorAll('[data-vxsrc]').forEach(function(b){b.onclick=function(e){e.stopPropagation();srcSet(b.dataset.vxsrc,true)}});srcMark()}}
+var dd=drawDisp;{drawDisp=function(){dd.apply(this,arguments);var D=document.getElementById('disp');if(!D)return;var sec=document.createElement('div');sec.className='vxsrc';sec.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid var(--line2)';sec.innerHTML='<h4 style="margin:0 0 6px">Dashboard progress</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="fc" data-vxsrc="upload">File upload</button><button type="button" class="fc" data-vxsrc="plugin">Plugin (MSP LIVE)</button></div><small style="display:block;margin-top:6px;opacity:.75">MSP progress supplements registered Excel schedules with matching project codes. Unmatched projects keep their Excel values.</small>';D.appendChild(sec);sec.querySelectorAll('[data-vxsrc]').forEach(function(b){b.onclick=function(e){e.stopPropagation();srcSet(b.dataset.vxsrc,true)}});srcMark()}}
 // small badge in the top bar while the plugin source is on
-(function(){var top=document.querySelector('.top')||document.body,b=document.createElement('span');b.id='vxSrcBadge';b.hidden=true;b.textContent='Source: Plugin';b.title='The dashboard shows the plugin repository data';b.style.cssText='padding:4px 10px;border-radius:12px;background:#1b6f5233;color:#2fbf8a;font-size:12px;font-weight:600;white-space:nowrap';top.appendChild(b)})();
+(function(){var top=document.querySelector('.top')||document.body,b=document.createElement('span');b.id='vxSrcBadge';b.hidden=true;b.textContent='MSP progress';b.title='Matched plugin progress only';b.style.cssText='padding:4px 10px;border-radius:12px;background:#1b6f5233;color:#2fbf8a;font-size:12px;font-weight:600;white-space:nowrap';top.appendChild(b)})();
 // on load: read the subscription's choice, then apply it after the dashboard has loaded its own data
 function srcStart(){var R=window.VXPLREPO;if(!R){if(++srcStart.n<20)setTimeout(srcStart,700);return}R.index(true).then(function(idx){var m=idx.dashSource||MODE;if(m==='plugin')srcSet('plugin',false);else{MODE='upload';try{localStorage.setItem('vxDashSrc','upload')}catch(e){}srcMark()}}).catch(function(){})}srcStart.n=0;setTimeout(srcStart,4000);
 
@@ -5585,6 +5662,14 @@ function showCodeChoice(fm,key,kind,extra){
   };
   box.appendChild(use)
  }
+ if(kind==='schedule'&&pendingCodes().includes(key)){
+  var attach=document.createElement('button');
+  attach.type='button';attach.className='btn light';attach.textContent='Register with existing schedule '+key;
+  attach.onclick=function(){if(fm.dataset.saving||!fm.isConnected)return;
+   fm.elements.namedItem('no').value=key;fm.dataset.legacy=key;fm.requestSubmit()
+  };
+  box.appendChild(attach)
+ }
  if((kind==='archive'||kind==='deleted')&&projectAllowed(key)){
   var restore=document.createElement('button');
   restore.type='button';restore.className='btn light';restore.textContent='Restore original project '+key;
@@ -5636,9 +5721,10 @@ function draw(){var L=list(),opened=PINFO.rows[cur];lastF=document.activeElement
   var key=String(o.no);o.no=key;
   if(cur!=='new')key=o.no=cur;
   if(cur==='new'){
+   if(!/^\d{3,6}$/.test(key)){$('#piMsg').textContent='Use a project code of 3 to 6 digits for schedule uploads.';return}
    if(ARCH.deleted[key]||ARCH.codes[key])return showCodeChoice(fm,key,ARCH.deleted[key]?'deleted':'archive');
    if(PINFO.rows[key]&&!(fm._pending&&fm._pending.key===key))return showCodeChoice(fm,key,'active');
-   if(!PINFO.rows[key]&&projectRegistry().some(function(x){return x.uid===key}))return showCodeChoice(fm,key,'schedule')
+   if(pendingCodes().includes(key)&&fm.dataset.legacy!==key)return showCodeChoice(fm,key,'schedule')
   }
   $('#piOptions').innerHTML='';
   saveProject(fm,cur,key,o,opened)}}
@@ -5680,7 +5766,7 @@ async function saveProject(fm,from,key,values,original){
     if(from==='new'){
      var reserved=Object.assign({},status||{},{rows:latest&&latest.rows,files:index&&index.files||[]});
      var kind=(reserved.deleted||{})[key]?'deleted':(reserved.codes||{})[key]?'archive':
-      latest&&latest.rows[key]&&!retry?'active':reserved.files.some(function(c){return String(c)===key})?'schedule':'';
+      latest&&latest.rows[key]&&!retry?'active':reserved.files.some(function(c){return String(c)===key})&&!(fm.dataset.legacy===key&&pendingCodes().includes(key))?'schedule':'';
      if(kind){
       if(status)applyArchive(status);
       var err=Error('Project code is already reserved.');err.kind=kind;err.reserved=reserved;throw err
@@ -5714,7 +5800,7 @@ async function saveProject(fm,from,key,values,original){
  if(fm.isConnected&&sheet.classList.contains('on')){cur=key;draw();$('#piMsg').textContent='Project '+key+' saved.'}
  if(window.VXPDATA){try{syncPX()}catch(e){}VXPDATA.selectSaved(key)}
 }
-window.VXPINFO={open:function(k){cur=k||list()[0]||'new';draw()}};
+window.VXPINFO={open:function(k,code){cur=k||list()[0]||'new';draw();if(code&&cur==='new'){var field=sheet.querySelector('input[name=no]');if(field)field.value=code;$('#piF').dataset.legacy=code}}};
 var st=document.createElement('style');st.textContent='#sheet.vxpi-sh{width:min(1040px,96vw)!important;max-height:90vh;overflow:auto}.vxpi{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;margin-top:10px}@media(max-width:760px){.vxpi{grid-template-columns:1fr}}.vxpi-l{display:flex;flex-direction:column;gap:6px;max-height:64vh;overflow:auto}.vxpi-i{text-align:start;border:1px solid var(--line);background:var(--glass2);border-radius:12px;padding:8px 10px;cursor:pointer;color:var(--ink);font:inherit}.vxpi-i.on{border-color:#1b6f52;background:#1b6f5214}.vxpi-f{display:grid;gap:10px}.vxpi-g{border:1px solid var(--line);border-radius:14px;padding:8px 12px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.vxpi-g legend{font-weight:700;padding:0 6px}.vxpi-g label{display:grid;gap:3px;font-size:12px;color:var(--muted)}.vxpi-f .ac{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:8px;padding-top:4px}.vxpi-f .ac .btn{flex:1 1 0!important;width:auto!important;height:auto!important;min-height:40px}.vxpi-g label{min-width:0}.vxpi-g input{width:100%!important;min-width:0;max-width:none!important;height:auto!important;margin:0!important;box-sizing:border-box;position:static!important;-webkit-appearance:none;appearance:none;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--glass);color:var(--ink);font:inherit;font-size:13.5px}';document.head.appendChild(st);
 /* project information moved to the Project data tab */
 })()}catch(e){console.warn('VX-030',e)}
@@ -5737,25 +5823,152 @@ document.addEventListener('contextmenu',function(e){var tr=e.target.closest&&e.t
    ['Copy of the map',function(){P.dwgs.push(Object.assign({},d,{id:'d'+Date.now(),n:d.n+' (copy)',s:0,prog:0,rev:1}));done()}],'-',
    ['Delete the map',function(){if(confirm('the map «'+d.n+'» — delete?')){P.dwgs=P.dwgs.filter(function(x){return x!==d});done()}},{danger:1}]])}});
 
-(function(){var _rf=renderFiles;renderFiles=function(){var want=FT_.tab||'dc',base=want==='rpt'?'rpt':'dc';if(want==='docs'){FT_.tab='rpt';_rf.apply(this,arguments);FT_.tab='docs';var tt=$('#fiTabs');if(tt)tt.innerHTML=[['dc','Upload'],['docs','Project files'],['st','Project status'],['mpp','MPP files'],['guide','Guide'],['rpt','File report']].map(function(x){return '<button type="button" data-ft="'+x[0]+'" aria-pressed="'+(want===x[0])+'">'+x[1]+'</button>'}).join('');var BB=$('#fiBody');if(BB){BB.dataset.fv='docs';BB.innerHTML=vxDocsUI()}vxDocsLoad();return}var body=$('#fiBody');if(body)body.dataset.fv=want;
- FT_.tab=base;try{_rf.apply(this,arguments)}finally{FT_.tab=want}
- var t=$('#fiTabs');if(t)t.innerHTML=[['dc','Upload'],['docs','Project files'],['st','Project status'],['mpp','MPP files'],['guide','Guide'],['rpt','File report']].map(function(x){return '<button type="button" data-ft="'+x[0]+'" aria-pressed="'+(want===x[0])+'">'+x[1]+'</button>'}).join('');
- if(base!=='dc')return;var B=$('#fiBody');if(!B)return;
- var apply=function(){if(FT_.tab!==want)return;B.classList.add('vxup');B.dataset.fv=want;
-  var steps=B.querySelector('.dcsteps'),stc=B.querySelector('.dcgrid > .dcr'),upc=B.querySelector('.dcgrid > .dcl'),gd=B.querySelector('.upguide'),mp=B.querySelector('.mppcard');
-  var tp=B.querySelector('#vxTpl');if(!tp){tp=document.createElement('div');tp.id='vxTpl';tp.className='card';var L=function(f,t,d){return '<a class="tpl" href="templates/'+f+'" download><b>'+t+'</b><small>'+d+'</small><span>'+f+'</span></a>'};
-   tp.innerHTML='<style>#vxTpl{margin-bottom:var(--s3)}#vxTpl h2{margin:0 0 6px}#vxTpl p{margin:0 0 10px;font-size:13px;opacity:.8;line-height:1.7}#vxTpl .tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#vxTpl .tc{padding:12px 14px;border-radius:14px;background:var(--glass);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}#vxTpl .tc h3{margin:0;font-size:14px}#vxTpl .tc>p{margin:0;font-size:12px}#vxTpl a.tpl{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:inherit;background:var(--glass2)}#vxTpl a.tpl:hover{border-color:var(--brand,#5b8cff)}#vxTpl a.tpl small{opacity:.7;font-size:11.5px}#vxTpl a.tpl span{font-size:11px;font-family:ui-monospace,monospace;opacity:.65}#vxTpl code{font-size:12px;padding:1px 6px;border-radius:6px;background:var(--glass)}@media(max-width:900px){#vxTpl .tg{grid-template-columns:1fr}}</style>'
-   +'<h2>Templates to start with</h2><p>New here? Download a blank file, fill it in (or export the same columns from MS Project / Primavera / Excel) and drop it in the Upload tab. Name each schedule <code>PROJECTCODE_YYYY-MM-DD.xlsx</code> — for example <code>1001_2026-12-05.xlsx</code>: the code ties every version to the same project and the date makes it a weekly version. Other column names usually work too: if a column is not recognised, the Upload tab asks you once which column is which.</p>'
-   +'<div class="tg"><div class="tc"><h3>1 · Schedule (weekly version)</h3><p>One file per project per update. Needed: WBS, Name, Start, Finish. Recommended: Baseline Start/Finish (first plan), % Complete, Weight, Duration, Outline Level, Resource Names, Predecessors, Summary, Critical.</p>'+L('PROJECTCODE_YYYY-MM-DD.xlsx','Blank schedule','All columns the dashboard reads')+L('9001_2026-12-05.xlsx','Example schedule (code 9001)','7 rows: groups, activities, locations')+'</div>'
-   +'<div class="tc"><h3>2 · Project information (optional)</h3><p>One row per project: name, managers, contract dates, areas, floors and design status (* done, / in progress, - not needed). Fills the project cards and headers.</p>'+L('Project_information.xlsx','Blank project information','Column names exactly as shown')+L('Project_information_example.xlsx','Example project information','One filled row')+'</div>'
-   +'<div class="tc"><h3>3 · Delay reports (optional)</h3><p>The Microsoft Forms «Problems and obstacles» export, or this sheet: project, reporter, activity, category, description, impact, start, end, days, unit. Shows in Delays.</p>'+L('Delay_reports.xlsx','Blank delay report','Same columns as the form')+L('Delay_reports_example.xlsx','Example delay report','One filled report')+'</div></div>';
-   B.insertBefore(tp,B.firstChild)}
-  var show=function(el,on){if(el)el.style.display=on?'':'none'};
-  [].forEach.call(B.children,function(ch){if(ch.tagName!=='STYLE')ch.style.display=''});
-  show(B.querySelector('.uptiles'),want==='dc');show(B.querySelector('.upprj'),want==='dc');show(tp,want==='guide');show(steps,want==='guide');show(gd,want==='guide');if(gd&&want==='guide')gd.open=true;show(mp,want==='mpp');show(stc,want==='st');show(upc,want==='dc');
-  [].forEach.call(B.children,function(ch){if(ch.tagName==='STYLE')return;var vis=[tp,steps,stc,upc,gd,mp].some(function(x){return x&&ch.contains(x)&&x.style.display!=='none'});var own=[tp,steps,stc,upc,gd,mp].some(function(x){return x&&ch.contains(x)});if(own&&!vis)ch.style.display='none';if(!own)ch.style.display=want==='dc'?'':'none'});
-  [stc,upc].forEach(function(x){if(x&&x.parentElement){x.parentElement.style.gridTemplateColumns='1fr'}})};
- apply();setTimeout(apply,60);setTimeout(apply,600)}})();
+// Project Data owns identities. Schedule versions and plugin snapshots may only reference them.
+function registeredCode(code){
+ code=String(code);
+ return Object.prototype.hasOwnProperty.call(PINFO.rows,code)&&projectAllowed(code)&&!ARCH.deleted[code]&&!ARCH.codes[code]
+}
+function excelReady(code){
+ return registeredCode(code)&&FILES.some(function(p){return String(p.code)===String(code)&&(/\.xlsx$/i.test(p.file)||p.excelBase)})
+}
+function activeFiles(){return FILES.filter(function(p){return registeredCode(p.code)})}
+function pendingCodes(){
+ return Array.from(new Set(FILES.map(function(p){return String(p.code)}))).filter(function(c){
+  return /^\d{3,6}$/.test(c)&&!PINFO.rows[c]&&!ARCH.deleted[c]&&!ARCH.codes[c]&&projectAllowed(c)
+ })
+}
+function scheduleTarget(name,selected){
+ var m=/^(\d{3,6})[_-](\d{4}-\d{2}-\d{2})\.(xlsx|xml|csv|tsv|txt|mpp)$/i.exec(name);
+ if(!m)throw Error('Use CODE_YYYY-MM-DD.xlsx or select a project and a version date.');
+ var date=new Date(m[2]+'T00:00:00Z');
+ if(!isFinite(+date)||date.toISOString().slice(0,10)!==m[2])throw Error('Invalid schedule date.');
+ if(selected&&m[1]!==String(selected))throw Error('File code '+m[1]+' does not match project '+selected+'.');
+ if(!registeredCode(m[1]))throw Error('Register or restore project '+m[1]+' in Project data first.');
+ if(m[3].toLowerCase()!=='xlsx'&&!excelReady(m[1]))throw Error('Upload the first Excel schedule for '+m[1]+' before importing other formats.');
+ return m[1]
+}
+function scheduleFile(file,code,date){
+ if(!code)return file;code=String(code);
+ if(!registeredCode(code))throw Error('Select an active project.');
+ var prefix=/^(\d{3,6})(?=[_ .-])/.exec(file.name);
+ if(prefix&&prefix[1]!==code)throw Error('File code '+prefix[1]+' does not match project '+code+'.');
+ var tagged=/^\d{3,6}[_-](\d{4}-\d\d-\d\d)/.exec(file.name);
+ if(tagged&&date&&tagged[1]!==date)throw Error('The selected date differs from the filename.');
+ var stamp=tagged?tagged[1]:date;
+ if(!stamp)throw Error('Select a version date for '+file.name+'.');
+ var name=code+'_'+stamp+'.'+file.name.split('.').pop().toLowerCase();
+ scheduleTarget(name,code);
+ return name===file.name?file:new File([file],name,{type:file.type,lastModified:file.lastModified})
+}
+function linkedCode(pr){
+ var a=String(pr.identity&&pr.identity.code||'').trim(),b=String(pr.link||'').trim();
+ if(a&&b&&a!==b)return '';
+ return a||b
+}
+function linkedPlugins(index){
+ var links=new Map();
+ (index.projects||[]).forEach(function(pr){
+  var c=linkedCode(pr);
+  if(!c||!excelReady(c)||!pr.versions||!pr.versions.length)return;
+  links.set(c,links.has(c)?null:pr)
+ });
+ return links
+}
+function pluginDetails(host){
+ var scope=window.VX_CLOUD&&VX_CLOUD.tenant();
+ if(!window.VX_CLOUD||!window.VXPLREPO){host.textContent='Plugin repository unavailable.';return}
+ VXPLREPO.index(true).then(function(idx){
+  if(!host.isConnected||scope!==VX_CLOUD.tenant())return;
+  var links=linkedPlugins(idx),rows=[];
+  links.forEach(function(pr,c){
+   if(!excelReady(c))return;
+   var title='<td>'+esc(c)+'</td><td>'+esc(PINFO.rows[c].name)+'</td>';
+   if(!pr){rows.push('<tr>'+title+'<td colspan="5">Multiple plugin records use this code. Resolve in Plugin.</td></tr>');return}
+   var v=pr.versions[0];
+   rows.push('<tr>'+title+'<td>'+esc(pr.tasks==null?v.tasks:pr.tasks)+'</td><td>'+esc(pr.resources==null?'—':pr.resources)+'</td><td>'+esc(v.plugin||'—')+'</td><td>'+esc(v.by||'—')+'</td><td>'+esc(v.t?jdt(v.t):'—')+'</td></tr>')
+  });
+  host.innerHTML=rows.length?'<div class="dtw"><table class="dtb"><thead><tr><th>Code</th><th>Project</th><th>Tasks</th><th>Resources</th><th>Plugin version</th><th>Uploaded by</th><th>Received</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p class="mu">No linked snapshots. Upload Excel first, then use the same project code in Plugin.</p>'
+ }).catch(function(){if(host.isConnected)host.textContent='Cannot read plugin details. Check your connection and reopen this tab.'})
+}
+function uploadChooser(){
+ var projects=uploadProjects(),pick=projects.some(function(p){return p.code===FT_.pick})?FT_.pick:'';
+ var pending=window.VX_RO||window.VXDEMO?[]:pendingCodes();
+ return '<div class="card dcl"><h2>Upload a schedule</h2><div class="pflow"><label>Project<select id="schedulePick"><option value="">Match codes from filenames</option>'+projects.map(function(p){
+  return '<option value="'+esc(p.code)+'"'+(p.code===pick?' selected':'')+'>'+esc(p.code+' · '+p.fa)+'</option>'
+ }).join('')+'</select></label><label>Version date for unnamed files<input type="date" id="scheduleDate" value="'+esc(FT_.date||'')+'"></label><button class="btn light" type="button" data-flow-go="pdata">Project data</button></div>'+
+ (projects.length?'<label class="fdz" id="dcDz" for="dcIn"><b>Drop or select schedule files</b><small>For a batch, name each file CODE_YYYY-MM-DD.xlsx. For one file, select its project and date.</small></label><input id="dcIn" type="file" multiple hidden accept=".xlsx,.xml,.csv,.tsv,.txt,.mpp">':'<p>Register a project in Project data to enable uploads.</p>')+
+ '<div id="dcProg" hidden><div class="dcbar"><i id="dcBar"></i></div><small id="dcPt"></small></div><p id="flowMessage" role="status"></p>'+
+ (pending.length?'<h3>Existing schedules awaiting registration</h3><div class="pflow">'+pending.map(function(c){return '<button class="btn light" type="button" data-register-code="'+c+'">Register '+c+'</button>'}).join('')+'</div>':'')+'</div>'
+}
+function bindChooser(){
+ var pick=$('#schedulePick'),date=$('#scheduleDate'),input=$('#dcIn'),drop=$('#dcDz');
+ pick.onchange=function(){FT_.pick=pick.value};
+ date.onchange=function(){FT_.date=date.value};
+ if(!input)return;
+ if(window.VX_RO||window.VXDEMO){input.disabled=true;drop.textContent='Read-only access';return}
+ async function send(files){
+  var msg=$('#flowMessage');
+  try{
+   if(pick.value&&files.length>1&&files.some(function(f){return !/^\d{3,6}[_-]\d{4}-\d\d-\d\d\./.test(f.name)}))throw Error('Upload one unnamed file at a time.');
+   var list=files.map(function(f){return scheduleFile(f,pick.value,date.value)});
+   await ingest(list,false,pick.value)
+  }catch(e){msg.textContent=e.message;toast(e.message)}
+ }
+ input.onchange=function(){send(Array.from(input.files));input.value=''};
+ drop.ondragover=function(e){e.preventDefault()};
+ drop.ondrop=function(e){e.preventDefault();send(Array.from(e.dataTransfer.files))};
+ if(UPQ)upPaint()
+}
+function renderFiles(){
+ var B=$('#fiBody'),t=$('#fiTabs'),key=FT_.tab;
+ if(!B||!t)return;
+ var sections=[['dc','Schedules'],['extra','MSP details'],['st','Project status'],['rpt','Analysis'],['docs','Documents'],['delays','Delay imports'],['mpp','MPP conversion'],['history','Import history'],['guide','Guide']];
+ t.innerHTML=sections.map(function(x){return '<button type="button" data-ft="'+x[0]+'" aria-pressed="'+(x[0]===key)+'">'+x[1]+'</button>'}).join('');
+ B.dataset.fv=key;B.classList.add('vxup');B.onclick=null;B.innerHTML='';$('#fiStats').innerHTML='';
+ fiBtns();
+ if(key==='dc'){B.innerHTML=uploadChooser();bindChooser()}
+ else if(key==='st'){renderDC();dcBadges();srvVerify(false)}
+ else if(key==='extra'){
+  B.innerHTML='<div class="card"><h2>Linked MSP snapshots</h2><p class="mu">Plugin details supplement the Excel schedule. Link by the registered code in Plugin.</p><div id="flowPlugin">Reading snapshots…</div><button type="button" class="btn light" data-flow-go="plugin">Open Plugin</button></div>';
+  pluginDetails($('#flowPlugin'))
+ }else if(key==='docs'){B.innerHTML=vxDocsUI();vxDocsLoad()}
+ else if(key==='rpt')renderFilesRpt();
+ else if(key==='mpp'){if(window.VX_CLOUD&&VX_CLOUD.on)mppCard();else B.textContent='MPP conversion requires a cloud connection.'}
+ else if(key==='delays')renderDelays(B);
+ else if(key==='history')renderHistory(B);
+ else if(key==='guide')renderGuide(B);
+ fitBoxes()
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('#fiTabs [data-ft],#fiBody [data-flow-go],#fiBody [data-register-code]');
+ if(!b)return;
+ if(b.dataset.registerCode){if(!window.VX_RO&&!window.VXDEMO&&pendingCodes().includes(b.dataset.registerCode)){show('pdata');VXPINFO.open('new',b.dataset.registerCode)}return}
+ if(b.dataset.flowGo){show(b.dataset.flowGo);return}
+ FT_.tab=b.dataset.ft;renderFiles();refreshUploadRegistry()
+});
+window.addEventListener('vxpl-repo',function(){
+ if(cur==='files'&&FT_.tab==='extra')renderFiles()
+});
+function renderHistory(B){
+ B.innerHTML='<div class="card dcl"><div id="archiveAnchor"></div>'+
+ (CLOUDF?'':('<div class="dcinfo ghbox"><div><b>Save to GitHub repository</b><small>'+(GHS.tok?'On · Every upload and every auto-reply in the repository '+esc(GHS.own+'/'+GHS.rep)+' It will be saved and other devices will grab it when opened. <span id="ghState"></span>':(GHS.rt?'Data is read from the reservoir, but the device changes (load or respond) only with the key GitHub It is stored in the tank.':'Off · The data is only in this browser. To store in the tank, key once GitHub enter.'))+(GHS.rt?' · Repository version: '+jdt(GHS.rt):'')+'</small></div>'+(GHS.tok?'<button type="button" class="btn light" id="ghNow">Save all now</button><button type="button" class="fx" id="ghOff" aria-label="Remove key from this device" title="Remove key from this device">✕</button>':'<input type="password" id="ghTokIn" placeholder="github_pat_…" autocomplete="off" style="min-width:200px"><button type="button" class="btn dark" id="ghTokOk">Connection</button>')+'</div>'))+
+ '<h3 class="dch3">Upload report</h3><div class="dclog">'+(DCLOG.length?DCLOG.slice(0,14).map(function(l){return '<div class="dl '+l.k+'"><i>'+(l.k==='ok'?'✓':l.k==='warn'?'⚠':'✕')+'</i><span>'+esc(l.m)+'</span></div>'}).join(''):'<p class="mu">Nothing has been uploaded yet.</p>')+'</div></div>';
+
+ inBox();inboxPull(false);
+ if(CLOUDF)return;
+ stBadge();var gto=$('#ghTokOk');if(gto)gto.onclick=async function(){var v=($('#ghTokIn').value||'').trim();if(!v){toast('Paste the key');return}GHS.tok=v;gto.disabled=true;try{var r=await fetch('https://api.github.com/repos/'+GHS.own+'/'+GHS.rep,{headers:{Authorization:'Bearer '+v,Accept:'application/vnd.github+json'},cache:'no-store'});var j=await r.json();if(!r.ok)throw new Error(j.message||r.status);if(!(j.permissions&&j.permissions.push))throw new Error('This key does not have permission to write to the repository');try{localStorage.setItem('ghTok',v)}catch(e){}toast('connected to the tank; The current data is saved');try{localStorage.removeItem('ghHash')}catch(e){}renderFiles();storePush('connect')}catch(e){GHS.tok='';gto.disabled=false;toast('Could not connect: '+(e.message||e))}};
+ var gnw=$('#ghNow');if(gnw)gnw.onclick=function(){try{localStorage.removeItem('ghHash')}catch(e){}storePush('manual')};var gof=$('#ghOff');if(gof)gof.onclick=function(){if(!confirm('Key GitHub Delete from this device? Repository data is not touched.'))return;GHS.tok='';try{localStorage.removeItem('ghTok')}catch(e){}renderFiles()};
+ if(VLT.j===undefined)vLoad().then(function(){if(FT_.tab==='history')vBox()});else vBox()
+}
+function renderGuide(B){
+ B.innerHTML='<div class="card"><h2>Schedule workflow</h2><ol><li>Register the project and its basic information in Project data.</li><li>Choose its code in Schedules. Import the first Excel workbook with WBS, Name, Start, Finish, baseline dates and progress.</li><li>Set the same code in Plugin. MSP details reads the latest linked snapshot without replacing the workbook.</li></ol><p><a class="btn light" href="templates/PROJECTCODE_YYYY-MM-DD.xlsx" download>Excel template</a> <a class="btn light" href="templates/9001_2026-12-05.xlsx" download>Example workbook</a> <a class="btn light" href="templates/Delay_reports.xlsx" download>Delay template</a> <a class="btn light" href="templates/Delay_reports_example.xlsx" download>Delay example</a></p><p>For multiple versions use a Gregorian filename such as 1001_2026-12-05.xlsx. Subsequent versions can also use CSV, TSV, TXT or XML. MPP files enter the conversion queue.</p></div>'
+}
+function renderDelays(B){
+ B.innerHTML='<div class="card">'
+  +(function(){var R=[];try{R=(MD.dl||[]).filter(function(x){return x.src==='xlsx'})}catch(e){}var w=R.filter(function(x){return x.st==='open'}).length;return '<div class="dcinfo"><div><b>Delay and blocker reports</b><small>'+(R.length?fa(R.length)+' Report · '+fa(w)+' Awaiting response':'Give the Excel output of the Microsoft form "Problems and Obstacles Registration" here; Each report is explained in the Delays tab for confirmation or rejection')+'</small></div><label class="btn '+(R.length?'light':'dark')+'" for="dcDlIn">'+(R.length?'Add new reports':'Loading delay report')+'</label><input type="file" id="dcDlIn" accept=".xlsx" hidden>'+(R.length?'<button type="button" class="btn light" id="dcDlGo">View in Delays</button>':'')+'</div>'})()+'</div>';
+ var dli=$('#dcDlIn');if(dli)dli.onchange=function(){ingest(Array.from(dli.files),false,'delays').catch(function(e){toast(e.message)});dli.value=''};var dlg2=$('#dcDlGo');if(dlg2)dlg2.onclick=function(){DLV.st='open';show('sched');setTimeout(function(){var b=$('#segS [data-m="dreq"]');if(b)b.click()},80)};
+}
+
 /* VX-056 full data access for the AI assistant: every answer gets a compact analytics pack (portfolio, delays by cause/unit,
    critical path and baseline variance, WBS slips, archive) on top of the question-specific activity lines from VX_CTX. */
 
@@ -5783,10 +5996,10 @@ function vxWorkUI(){var x=gsX&&gsX();if(!x)return '<div class="card"><p class="m
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-vxws]');if(!b)return;var x=gsX&&gsX();if(!x||!window.VXWORK)return;var w=b.dataset.vxws,i=[].filter.call(document.querySelectorAll('[data-vxwk]'),function(y){return y.dataset.vxwk===w})[0];
  var who='';try{var ss=JSON.parse(localStorage.getItem('vxSess')||'{}');who=ss.name||ss.code||''}catch(er){}VXWORK.put(x.uid,w,i?i.value:0,{by:who,n:b.dataset.vxwn}).then(function(ok){toast(ok?'Saved':'Saved here; will sync when online');if(sf.m==='work')drawSched()})});
 document.addEventListener('vx:work',function(){try{if(cur==='sched'&&sf.m==='work'&&!(document.activeElement&&document.activeElement.matches('.vxwi')))drawSched()}catch(e){}});
-var DOCPICK='';function docX(){var x=gsX&&gsX();if(x)return x;if(!DOCPICK)return null;var p=null;try{p=dProjects().filter(function(q){return String(q.code)===DOCPICK})[0]}catch(e){}return {uid:DOCPICK,n:p?(p.fa||p.en||DOCPICK):DOCPICK,pick:1}}
-function vxDocsUI(){var x=docX();var ro=window.VXACC?!VXACC.can('files'):document.documentElement.classList.contains('vx-ro');return '<div class="card" id="vxDocCard"><h2>'+(x&&x.pick?'<button type="button" class="btn sm" data-docback="1" style="margin-inline-end:8px">‹ All projects</button>':'')+'Project files'+(x?' · '+esc(x.n):'')+' <span class="tag">Drawings, PDFs and any document for this project · shown on the phone in Downloads</span></h2>'+(x?(ro?'':'<label class="fdz" for="vxDocIn"><b>Drop or select files</b><small>Any type: PDF, DWG, images, Word, Excel… · saved online under project '+esc(String(x.uid))+'</small></label><input type="file" id="vxDocIn" multiple hidden><div id="vxDocP" class="mu"></div>')+'<div id="vxDocL"><p class="mu">Loading…</p></div>':'<p class="mu">Choose a project:</p><div class="docpick">'+(function(){var L=[];try{L=dProjects()}catch(e){}return L.map(function(p){return '<button type="button" class="uppc" data-docpick="'+esc(p.code)+'" style="--c:#6b45d6;text-align:start;cursor:pointer;font:inherit;color:inherit"><div class="upph"><span class="chip">'+esc(p.code)+'</span><b>'+esc(p.fa||p.en)+'</b></div><small class="mu">Open its files</small></button>'}).join('')})()+'</div>')+'</div>'}
+var DOCPICK='';function docX(){var p=uploadProjects().find(function(x){return x.code===String(DOCPICK||GS)});return p?{uid:p.code,n:p.fa,pick:true}:null}
+function vxDocsUI(){var x=docX();var ro=window.VXACC?!VXACC.can('files'):document.documentElement.classList.contains('vx-ro');return '<div class="card" id="vxDocCard"><h2>'+(x&&x.pick?'<button type="button" class="btn sm" data-docback="1" style="margin-inline-end:8px">‹ All projects</button>':'')+'Project files'+(x?' · '+esc(x.n):'')+' <span class="tag">Drawings, PDFs and any document for this project · shown on the phone in Downloads</span></h2>'+(x?(ro?'':'<label class="fdz" for="vxDocIn"><b>Drop or select files</b><small>Any type: PDF, DWG, images, Word, Excel… · saved online under project '+esc(String(x.uid))+'</small></label><input type="file" id="vxDocIn" multiple hidden><div id="vxDocP" class="mu"></div>')+'<div id="vxDocL"><p class="mu">Loading…</p></div>':'<p class="mu">Choose a project:</p><div class="docpick">'+(function(){var L=[];try{L=uploadProjects()}catch(e){}return L.map(function(p){return '<button type="button" class="uppc" data-docpick="'+esc(p.code)+'" style="--c:#6b45d6;text-align:start;cursor:pointer;font:inherit;color:inherit"><div class="upph"><span class="chip">'+esc(p.code)+'</span><b>'+esc(p.fa||p.en)+'</b></div><small class="mu">Open its files</small></button>'}).join('')})()+'</div>')+'</div>'}
 /* VX-185: a project tile opens that project's files and upload box right here (before: it only changed the project filter and nothing opened) */
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-docpick],[data-docback]');if(!b)return;DOCPICK=b.dataset.docback?'':String(b.dataset.docpick);var c=document.getElementById('vxDocCard');if(!c)return;var t=document.createElement('div');t.innerHTML=vxDocsUI();c.replaceWith(t.firstChild);vxDocsLoad()});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-docpick],[data-docback]');if(!b)return;DOCPICK=b.dataset.docback?'all':String(b.dataset.docpick);var c=document.getElementById('vxDocCard');if(!c)return;var t=document.createElement('div');t.innerHTML=vxDocsUI();c.replaceWith(t.firstChild);vxDocsLoad()});
 function vxDocsLoad(){var x=docX(),L=$('#vxDocL');if(!x||!L||!window.VXWORK)return;var ro=window.VXACC?!VXACC.can('files'):document.documentElement.classList.contains('vx-ro');VXWORK.docs(x.uid).then(function(F){L.innerHTML=F.length?'<div class="tw"><table class="tbl"><thead><tr><th>File</th><th>Size</th><th>Uploaded</th><th>By</th><th></th></tr></thead><tbody>'+F.map(function(f){return '<tr><td><a href="'+f.url+'" target="_blank" rel="noopener" download="'+esc(f.label)+'">'+esc(f.label)+'</a></td><td class="fa">'+Math.round((f.size||0)/1024)+' KB</td><td class="fa">'+(f.ts?new Date(f.ts).toLocaleDateString():'—')+'</td><td>'+esc(f.by||'')+'</td><td>'+(ro?'':'<button type="button" class="btn sm" data-vxdocdel="'+esc(f.name)+'">Delete</button>')+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="mu">No files yet for this project.</p>'}).catch(function(){L.innerHTML='<p class="mu">Could not load the file list.</p>'})}
 document.addEventListener('change',function(e){if(!e.target||e.target.id!=='vxDocIn')return;var x=docX(),F=[].slice.call(e.target.files||[]),pr=$('#vxDocP');if(!x||!F.length)return;var i=0;(function next(){if(i>=F.length){if(pr)pr.textContent='Uploaded '+F.length+' file(s).';vxDocsLoad();return}var f=F[i++];if(pr)pr.textContent='Uploading '+f.name+' ('+i+'/'+F.length+')…';VXWORK.upload(x.uid,f,function(p){if(pr&&p!=null)pr.textContent='Uploading '+f.name+' · '+Math.round(p*100)+'%'}).then(next).catch(function(er){toast('Upload failed: '+f.name);next()})})()});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-vxdocdel]');if(!b)return;if(!confirm('Delete '+b.dataset.vxdocdel.replace(/^[^_]+__/,'')+'?'))return;VXWORK.remove(b.dataset.vxdocdel).then(vxDocsLoad)});
@@ -5828,7 +6041,7 @@ function projectRegistry(scheduleByCode){
   out.push({uid:c,n:name,en:!r&&other&&other!==name?other:'',arch:!!ARCH.codes[c],deleted:!!ARCH.deleted[c],nosched:!sched})
  }
  if(!GH_ON)_dPraw().forEach(function(p){
-  if(PINFO.rows[p.code]||p.n||p.hasP||p.exp){
+  if(PINFO.rows[p.code]){
    if(scheduleByCode&&!seen[p.code]&&projectAllowed(p.code))scheduleByCode[p.code]=p;
    add(p.code,p.fa,p.en,p.n||p.hasP)
   }
@@ -5863,7 +6076,7 @@ function projectDelays(c,projects){
  }).map(function(x){return {act:x.act,days:x.days,cause:x.cause,date:x.date,st:x.st,src:x.src}})
 }
 window.VX_PD={
- all:projectRegistry,
+ all:projectRegistry,excelReady:excelReady,
  change:changeProject,
  reload:async function(){
   await loadArchive();

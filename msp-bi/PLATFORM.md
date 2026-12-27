@@ -178,3 +178,11 @@ Both views follow Project data > Active, including information-only entries. The
 
 ## Project status refresh (4.2.6)
 Use structural selectors and the selected subtab to isolate Upload and Project status during redraws. Wait for store loading before importing inbox files. A verified schedule requires both an indexed code and matching schedule data. The presence of an inbox file alone cannot confirm a schedule. Run node msp-bi/tests/project-status.cjs and node msp-bi/tests/project-registration.cjs.
+
+## Project-first uploads (4.3.0)
+
+Project data defines project membership. Use an active 3–6 digit code for the first Excel schedule. For a single unnamed workbook select its code and Gregorian version date. Batch filenames follow CODE_YYYY-MM-DD.xlsx. Existing schedules without a project remain intact and can be registered explicitly from Schedules. Project information and dimension workbooks cannot overwrite the registry during schedule import.
+
+Schedules handles intake. MSP details displays the latest uniquely linked snapshot after an Excel upload. Project status owns version counts and server verification. Analysis reads schedule metrics. Documents, Delay imports, MPP conversion, Import history and Guide each render independently. The optional MSP dashboard progress view uses a matching snapshot with a baseline and keeps the original Excel tasks and history.
+
+Run node msp-bi/tests/project-registration.cjs, node msp-bi/tests/project-status.cjs and node msp-bi/tests/project-flow.cjs. The tests use isolated records, decoded workbook rows and simulated storage. For an authenticated smoke test, register a test code, upload one Excel schedule, associate its MSP identity and compare the same code across views after reload.

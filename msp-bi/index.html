@@ -3233,19 +3233,19 @@ async function writeScheduleIndex(why,files,retried){
  }else await ghPut('index.json',index);
  return index.t
 }
-function storePush(why,changedCodes,withDelays){if(window.VXDEMO)return Promise.resolve(false);/* VX-199 SAFETY: never write to the cloud before this page has read the cloud data (GHS.rt set by storePull), and never replace a non-empty cloud project list with an empty one */if(!GHS.rt&&!GHS.empty){if((why==='upload'||why==='load')&&(GHS.retry||0)<14){setTimeout(function(){storePush(why)},4000)}return Promise.resolve(false)}if(!GHS.tok&&!(typeof CLOUDF!=='undefined'&&CLOUDF)){GHS.err='';return Promise.resolve(false)}GHS.busy++;stBadge();GHS.q=GHS.q.then(async function(){var H={};try{H=JSON.parse(localStorage.getItem('ghHash')||'{}')}catch(e){}var o=stPayload(),n=0,names=Object.keys(o),files=FILES.map(function(p){return String(p.code)});
+function storePush(why,changedCodes,withDelays){if(window.VXDEMO)return Promise.resolve(false);/* VX-199 SAFETY: never write to the cloud before this page has read the cloud data (GHS.rt set by storePull), and never replace a non-empty cloud project list with an empty one */if(!GHS.rt&&!GHS.empty){GHS.err='The server project list has not been read. Reload or retry after it loads.';if(why==='load'&&(GHS.retry||0)<14){setTimeout(function(){storePush(why,changedCodes,withDelays)},4000)}return Promise.resolve(false)}if(!GHS.tok&&!(typeof CLOUDF!=='undefined'&&CLOUDF)){GHS.err='The online save connection is unavailable.';return Promise.resolve(false)}var writeTenant=CLOUDF&&VX_CLOUD.tenant();GHS.busy++;stBadge();GHS.q=GHS.q.then(async function(){var H={};try{H=JSON.parse(localStorage.getItem('ghHash')||'{}')}catch(e){}var o=stPayload(),n=0,names=Object.keys(o),files=FILES.map(function(p){return String(p.code)});
   // Project data saves its own revision-checked document. No schedule save may rewrite it.
   if(CLOUDF){
    names=names.filter(function(k){return k!=='pinfo.json'});
    if(why==='upload'&&changedCodes){
-    files=changedCodes;
+    files=Array.from(new Set(changedCodes.map(String)));
     names=files.map(function(c){return 'p-'+c+'.json'});
     if(withDelays)names.push('delays.json')
    }
   }
-  try{for(var i=0;i<names.length;i++){var k=names[i],str=JSON.stringify(o[k]),hh=stHash(str);if(H[k]===hh)continue;await ghPut(k,o[k]);H[k]=hh;n++;try{localStorage.setItem('ghHash',JSON.stringify(H))}catch(e){}}
+  try{if(CLOUDF&&writeTenant!==VX_CLOUD.tenant())throw Error('Workspace changed. Reload this page.');if(CLOUDF&&why==='upload'){if(!Array.isArray(changedCodes))throw Error('Upload has no scoped project list.');if(files.some(function(code){return !registeredCode(code)||!o['p-'+code+'.json']||!o['p-'+code+'.json'].t.length}))throw Error('A selected schedule is no longer active or has no activities.')}for(var i=0;i<names.length;i++){var k=names[i],str=JSON.stringify(o[k]),hh=stHash(str);if(H[k]===hh&&!(CLOUDF&&why==='upload'))continue;if(CLOUDF&&writeTenant!==VX_CLOUD.tenant())throw Error('Workspace changed. Reload this page.');await ghPut(k,o[k]);H[k]=hh;n++;try{localStorage.setItem('ghHash',JSON.stringify(H))}catch(e){}}
    if(n||why==='upload'){if(!files.length&&GHS.rfiles>0&&!(why==='upload'&&CLOUDF))throw new Error('Cannot replace the schedule index with an empty list.');
-    var t=await writeScheduleIndex(why,files);GHS.last=t;try{localStorage.setItem('ghLast',String(t))}catch(e){}await kvSet('storeT',t)}GHS.err='';if(n&&why!=='upload')toast(((typeof CLOUDF!=='undefined'&&CLOUDF)?'Saved online · ':'in the tank GitHub Saved · ')+fa(n)+' File');return true}
+    if(CLOUDF&&writeTenant!==VX_CLOUD.tenant())throw Error('Workspace changed. Reload this page.');var t=await writeScheduleIndex(why,files);GHS.last=t;try{localStorage.setItem('ghLast',String(t))}catch(e){}await kvSet('storeT',t)}GHS.err='';if(n&&why!=='upload')toast(((typeof CLOUDF!=='undefined'&&CLOUDF)?'Saved online · ':'in the tank GitHub Saved · ')+fa(n)+' File');return true}
   catch(e){GHS.err=e.message||String(e);toast(((typeof CLOUDF!=='undefined'&&CLOUDF)?'Failed to save online: ':'Save to GitHub not done: ')+GHS.err);return false}finally{GHS.busy--;stBadge();dcSoft()}});return GHS.q}
 function stBadge(){var e=$('#ghState');if(e)e.textContent=GHS.busy?'Saving in GitHub…':(GHS.err?'Error: '+GHS.err:(GHS.last?'Last save: '+jdt(GHS.last):'Nothing saved yet'))}
 function storePull(){
@@ -3530,20 +3530,22 @@ async function processImports(list,accept,selection,fromSrv){if(window.VX_RO){tr
  }
  if(prog&&$('#dcPt')){bar.style.width='100%';$('#dcPt').textContent='storage…'}var sw=false;if(ok&&GH_ON){realSet(true);ghostSet(false);sw=true}else if(ok)realSet(true);await saveFiles();if(ok){try{var H0=JSON.parse(localStorage.getItem('ghHash')||'{}');batch.forEach(function(c){delete H0['p-'+c+'.json']});localStorage.setItem('ghHash',JSON.stringify(H0))}catch(e){}}if(ok){
   invalidateVerification();
-  var codes=Array.from(batch);if(codes.length)window.dispatchEvent(new Event('vx-schedules-ready'));
+  var codes=Array.from(batch);if(codes.length&&!CLOUDF)window.dispatchEvent(new Event('vx-schedules-ready'));
   await storePush('upload',codes,withDelays).then(async function(saved){
    if(!CLOUDF)return;
    if(!saved){
-    received.clear();
-    if(!fromSrv)list.forEach(function(f,i){if(batch.has(f.name.split(/[_-]/)[0]))upSet(i,'err',0,'Server did not confirm the schedule. Retry the upload.')});
+    var failed=new Set(received);received.clear();
+    if(!fromSrv)list.forEach(function(f,i){if(failed.has(f.name))upSet(i,'err',1,'File received; schedule not confirmed. '+(GHS.err||'Retry the upload.'))});
     dlog('warn',GHS.err||'Schedule save pending. Check the server status.');return}
-   var result=await (SV.busy||srvVerify(true));if(!result)result=await srvVerify(true);
-   if(!result||!codes.length)return;
-   var missing=codes.filter(function(c){return result['p-'+c+'.json']!=='ok'});
+   var result=await srvVerify(true);if(!result)result=await srvVerify(true);
+   var missing=codes.filter(function(c){return !result||result['p-'+c+'.json']!=='ok'});
+   list.forEach(function(f,i){if(!received.has(f.name))return;var code=f.name.split(/[_-]/)[0],verified=batch.has(code)?missing.indexOf(code)<0:!!result&&result['delays.json']==='ok';if(!verified){received.delete(f.name);if(!fromSrv)upSet(i,'err',1,'File received; server verification incomplete. Retry the upload.')}else if(!fromSrv)upSet(i,'ok',1)});
+   if(codes.length&&!missing.length)window.dispatchEvent(new Event('vx-schedules-ready'));
+   if(!codes.length)return;
    var text=missing.length?'Schedule verification incomplete for '+missing.join(', '):'Schedules verified: '+codes.join(', ');
    dlog(missing.length?'warn':'ok',text);toast(text);
-   codes.forEach(function(c){if(window.__vxUp&&result['p-'+c+'.json']==='ok')delete window.__vxUp[c]})
-  }).catch(function(e){dlog('err','Schedule verification failed: '+e.message)})
+   codes.forEach(function(c){if(window.__vxUp&&result&&result['p-'+c+'.json']==='ok')delete window.__vxUp[c]})
+  }).catch(function(e){var failed=new Set(received);received.clear();if(!fromSrv)list.forEach(function(f,i){if(failed.has(f.name))upSet(i,'err',1,'File received; schedule verification failed. Retry the upload.')});dlog('err','Schedule verification failed: '+e.message)})
  }
  if(prog)prog.hidden=true;toast(fa(ok)+' file read'+(bad?' · '+fa(bad)+' Error':'')+(sw?' · The ghost mode is turned off and the real data is displayed':''));refreshProjects();return received}
 /* VX-191: background refreshes (after a cloud save or new server data) redraw the Upload page only when it is the open sub-tab, keep the scroll position, and wait while the person is typing or choosing a file (before: every save redrew it, even over Project files, so the page kept changing) */
@@ -5248,12 +5250,12 @@ function upInfo(n){var m=/^(\d{3,6})_(\d{4}-\d{2}-\d{2})/.exec(n),pi=/project_?i
  if(m){var x=(typeof PX!=='undefined'?PX:[]).filter(function(q){return String(q.uid)===m[1]||String(q.c)===m[1]})[0];var d=m[2].split('-'),jj='';try{jj=new Date(Date.UTC(+d[0],+d[1]-1,+d[2],12)).toLocaleDateString('fa-IR-u-ca-persian',{year:'numeric',month:'long',day:'numeric'})}catch(e){}return 'Weekly edition · project '+m[1]+(x?' ('+(x.n||x.en)+')':'')+' · '+(jj||m[2])}
  return pi?'Project information':dm?'Metadata (DimProject / DimSnapshot)':dl?'Report delays':'File'}
 function upStart(list){UPQ={f:list.map(function(f){return {n:f.name,s:f.size,st:'wait',p:0,e:''}})};upPaint()}
-function upSet(i,st,p,e){if(!UPQ||!UPQ.f[i])return;UPQ.f[i].st=st;UPQ.f[i].p=p||0;if(e)UPQ.f[i].e=String(e);upPaint()}
+function upSet(i,st,p,e){if(!UPQ||!UPQ.f[i])return;UPQ.f[i].st=st;UPQ.f[i].p=p||0;UPQ.f[i].e=e?String(e):'';upPaint()}
 function upDone(){if(!UPQ)return;UPQ.done=Date.now();upPaint()}
 function upPaint(){var B=$('#fiBody');if(!B||!UPQ)return;var el=B.querySelector('#upq');if(!el){var a=B.querySelector('.dcl .fdz');if(!a)return;a.insertAdjacentHTML('afterend','<div id="upq" class="dcinfo"></div>');el=B.querySelector('#upq')}
  var F=UPQ.f,tot=F.reduce(function(s,x){return s+x.s},0),dn=F.reduce(function(s,x){return s+x.s*(x.st==='ok'?1:x.p)},0),ok=F.filter(function(x){return x.st==='ok'}).length,er=F.filter(function(x){return x.st==='err'}).length,pc=tot?Math.round(dn/tot*100):0;
- var ST={wait:['Queued','nn'],run:['Sending','run'],ok:['✓ Saved','ok'],err:['✗ Failed','no']};
- el.innerHTML='<div class="upqh"><b>'+(UPQ.done?(er?'Sending finished with '+fa(er)+' Error':'File transfer complete · check Project status for schedule verification'):'Sending to server…')+'</b><small>'+fa(ok)+' from '+fa(F.length)+' File · '+fszU(dn)+' from '+fszU(tot)+' · '+fa(pc)+'%</small>'+(UPQ.done?'<button type="button" class="fx" id="upqX" aria-label="Close">✕</button>':'')+'</div><div class="upbar"><i style="width:'+pc+'%"></i></div>'
+ var ST={wait:['Queued','nn'],run:['Sending','run'],raw:['File received · checking schedule','run'],ok:['✓ Confirmed','ok'],err:['✗ Not confirmed','no']};
+ el.innerHTML='<div class="upqh"><b>'+(UPQ.done?(er?'Some uploads were not confirmed':'Upload finished'):'Sending or verifying…')+'</b><small>'+fa(ok)+' from '+fa(F.length)+' File · '+fszU(dn)+' from '+fszU(tot)+' · '+fa(pc)+'%</small>'+(UPQ.done?'<button type="button" class="fx" id="upqX" aria-label="Close">✕</button>':'')+'</div><div class="upbar"><i style="width:'+pc+'%"></i></div>'
   +'<div class="upql">'+F.map(function(x){var t=ST[x.st];return '<div class="upqi"><div class="upqt"><span dir="ltr">'+esc(x.n)+'</span><span class="svb2 svb '+t[1]+'">'+t[0]+(x.st==='run'?' '+fa(Math.round(x.p*100))+'%':'')+'</span></div><small>'+esc(upInfo(x.n))+' · '+fszU(x.s)+(x.e?' · <b style="color:#d6473b">'+esc(x.e)+'</b>':'')+'</small><div class="upbar sm"><i class="'+t[1]+'" style="width:'+Math.round((x.st==='ok'?1:x.p)*100)+'%"></i></div></div>'}).join('')+'</div>';
  var xb=el.querySelector('#upqX');if(xb)xb.onclick=function(){UPQ=null;el.remove()}}
 /* 3.79: on our own server (hub), uploads go straight to the server: PUT /api/v1/files/msp-bi/<name>; every browser lists and loads them. */
@@ -5293,11 +5295,11 @@ function ingest(list,fromSrv,selection){
    if(CLOUDF&&tc!==VX_CLOUD.tenant())throw Error('Workspace changed.');
    if(online){
     INB.names[f.name]=1;INB.t=0;
-    try{var done=JSON.parse(localStorage.getItem('inboxDone')||'{}');done[f.name]='up';localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}
+    try{var done=JSON.parse(localStorage.getItem('inboxDone')||'{}');done[f.name]=CLOUDF&&!/\.mpp$/i.test(f.name)?'pending':'up';localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}
    }
-   upSet(i,'ok',1)
+   upSet(i,CLOUDF&&!/\.mpp$/i.test(f.name)?'raw':'ok',1)
   }
-  try{return await processImports(list,accept,selection,fromSrv)}
+  try{var confirmed=await processImports(list,accept,selection,fromSrv);if(CLOUDF&&!fromSrv&&confirmed){try{var done=JSON.parse(localStorage.getItem('inboxDone')||'{}');confirmed.forEach(function(name){done[name]='up'});localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}}return confirmed}
   finally{if(!fromSrv){upDone();if(online)setTimeout(function(){inboxPull(true)},300)}}
  });
  importQueue=job.catch(function(e){dlog('err',e.message)});
@@ -5317,9 +5319,9 @@ async function inboxPull2(force){if(INB.busy)return;if(!force&&INB.files&&Date.n
    if(!GHS.rt&&!GHS.empty){INB.t=0;if((GHS.retry||0)<14)setTimeout(function(){inboxPull(false)},5000);return}
   }
   var done={};try{done=JSON.parse(localStorage.getItem('inboxDone')||'{}')||{}}catch(e){}/* VX-117: keep the list in memory too — when storage is full the save fails and every pull re-read all files (phone froze) */INB.done=INB.done||{};for(var dk in INB.done)if(!done[dk])done[dk]=INB.done[dk];
-  var have=function(x){var m=String(x.name).match(/^(\d{3,6})[_-](\d{4})-(\d{2})-(\d{2})\.xlsx$/i);if(!m)return false;var d=Date.UTC(+m[2],+m[3]-1,+m[4]),P=FILES.filter(function(f){return f.code===m[1]})[0];return !!P&&(P.snap===d||P.snap>d||(HIST[m[1]]||[]).some(function(h){return h.d===d}))};/* VX-117: a version already loaded from the online store is not downloaded and parsed again (new phones froze for minutes) */L.forEach(function(x){if(done[x.name]!==x.sha&&have(x)){done[x.name]=x.sha;INB.done[x.name]=x.sha}});try{localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}
+  var have=function(x){var m=String(x.name).match(/^(\d{3,6})[_-](\d{4})-(\d{2})-(\d{2})\.xlsx$/i);if(!m)return false;var d=Date.UTC(+m[2],+m[3]-1,+m[4]),P=FILES.filter(function(f){return f.code===m[1]})[0];return !!P&&(P.snap===d||P.snap>d||(HIST[m[1]]||[]).some(function(h){return h.d===d}))};/* VX-117: a version already loaded from the online store is not downloaded and parsed again (new phones froze for minutes) */L.forEach(function(x){if(done[x.name]!=='pending'&&done[x.name]!==x.sha&&have(x)){done[x.name]=x.sha;INB.done[x.name]=x.sha}});try{localStorage.setItem('inboxDone',JSON.stringify(done))}catch(e){}
   var todo=L.filter(function(x){
-   if(done[x.name]===x.sha||done[x.name]==='up')return false;
+   if(done[x.name]===x.sha||done[x.name]==='up'||done[x.name]==='pending')return false;
    if(/delay|تأخیر|تاخیر/i.test(x.name))return true;
    try{scheduleTarget(x.name);return true}catch(e){return false}
   });if(HUBF||CLOUDF)L.forEach(function(x){if(done[x.name]==='up')done[x.name]=x.sha});

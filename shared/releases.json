@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-26",
   "ecosystem": {
-    "version": "6.63.5",
+    "version": "6.63.6",
     "changelog": [
+      {
+        "v": "6.63.6",
+        "date": "1405/10/06",
+        "title": "Stable project status and schedule verification",
+        "items": [
+          "Keep Upload separate during refresh. Verify schedule records against the server index and saved data."
+        ]
+      },
       {
         "v": "6.63.5",
         "date": "1405/10/06",
@@ -1334,9 +1342,17 @@
   },
   "platforms": {
     "project-control": {
-      "version": "4.2.5",
+      "version": "4.2.6",
       "path": "msp-bi/",
       "changelog": [
+        {
+          "v": "4.2.6",
+          "date": "1405/10/06",
+          "title": "Stable project status and schedule verification",
+          "items": [
+            "Keep Upload separate during refresh. Verify schedule records against the server index and saved data."
+          ]
+        },
         {
           "v": "4.2.5",
           "date": "1405/10/06",

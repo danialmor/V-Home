@@ -175,3 +175,6 @@ The active list and project details both expose Edit. Edit opens the existing in
 
 ## Upload and Project status (4.2.5)
 Both views follow Project data > Active, including information-only entries. The registry supplies visible codes, order and names. Schedule version information and verification badges attach by code. Archive review on other dashboards does not change this list. Opening either view refreshes the project registry. Test all three lists with node msp-bi/tests/project-registration.cjs.
+
+## Project status refresh (4.2.6)
+Use structural selectors and the selected subtab to isolate Upload and Project status during redraws. Wait for store loading before importing inbox files. A verified schedule requires both an indexed code and matching schedule data. The presence of an inbox file alone cannot confirm a schedule. Run node msp-bi/tests/project-status.cjs and node msp-bi/tests/project-registration.cjs.

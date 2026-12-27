@@ -1309,7 +1309,7 @@ html.app-mail #projSel,html.app-mail .pjsel{display:none!important}
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../shared/brand.js"></script>
 <script src="../shared/auth.js?v=1796430007" data-require="project-control"></script>
-<script src="../shared/cloud.js?v=418"></script><script src="../shared/delguard.js?v=1"></script><script src="access.js?v=5m"></script><script src="work.js?v=2"></script><script src="workboard.js?v=2"></script><script src="design-matrix.js?v=2" defer></script><script src="aiscreen.js?v=11"></script><script src="aiask.js?v=16"></script><script src="weather.js?v=11"></script>
+<script src="../shared/cloud.js?v=419"></script><script src="../shared/delguard.js?v=1"></script><script src="access.js?v=5m"></script><script src="work.js?v=2"></script><script src="workboard.js?v=2"></script><script src="design-matrix.js?v=2" defer></script><script src="aiscreen.js?v=11"></script><script src="aiask.js?v=16"></script><script src="weather.js?v=11"></script>
 <style>
 #v-plugin .vx-report svg.chart{width:100%;height:auto;display:block}
 #v-plugin .vx-report .vxpl-kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
@@ -3495,16 +3495,16 @@ function dcExpected(p){if(META.snaps&&META.src==='local'){var L=META.snaps.filte
 function xlD(v){return typeof v==='number'?Math.round((v-25569)*864e5):(v?new Date(v).getTime():null)}
 function lowRow(r){return (r||[]).map(function(x){return String(x==null?'':x).trim().toLowerCase()})}
 async function processImports(list,accept,selection,fromSrv){if(window.VX_RO){try{toast('Only your company admins can upload files.')}catch(e){}return}var prog=$('#dcProg'),bar=$('#dcBar'),n=list.length,ok=0,bad=0,batch=new Set(),received=new Set(),withDelays=false;if(prog)prog.hidden=false;
- for(var i=0;i<n;i++){var f=list[i];if(prog&&$('#dcPt')){$('#dcPt').textContent='Reading '+fa(i+1)+' from '+fa(n)+' · '+f.name;bar.style.width=(i/n*100)+'%'}await new Promise(function(r){setTimeout(r,0)});
+ for(var i=0;i<n;i++){var f=list[i],accepted=false;if(prog&&$('#dcPt')){$('#dcPt').textContent='Reading '+fa(i+1)+' from '+fa(n)+' · '+f.name;bar.style.width=(i/n*100)+'%'}await new Promise(function(r){setTimeout(r,0)});
   try{
    var ext=f.name.split('.').pop().toLowerCase(),T=null,sh=null;
    if(selection==='delays'&&ext!=='xlsx')throw Error('Choose a delay report workbook.');
-   if(ext==='mpp'){await accept(f,i);dlog('ok',f.name+' queued for conversion');continue}
+   if(ext==='mpp'){await accept(f,i);accepted=true;dlog('ok',f.name+' queued for conversion');continue}
    if(ext==='xlsx'){
     sh=await readXlsx(await f.arrayBuffer());
     if(dlIsForms(sh)){
      if(!fromSrv&&selection!=='delays')throw Error('Use Delay imports for this workbook.');
-     await accept(f,i);var dr=await dlImportXlsx(f,true);
+     await accept(f,i);accepted=true;var dr=await dlImportXlsx(f,true);
      if(!dr||dr.err)throw Error(dr&&dr.err||'Invalid delay report.');
      withDelays=true;received.add(f.name);
      dlog('ok','Delay records added: '+fa(dr?dr.add:0));ok++;continue
@@ -3517,7 +3517,7 @@ async function processImports(list,accept,selection,fromSrv){if(window.VX_RO){tr
    else if(ext==='csv'||ext==='tsv'||ext==='txt'){var CR=parseCsv(await f.text());try{T=normRows(CR)}catch(e){if(e.code==='cols'&&window.VXSTRUCT&&await VXSTRUCT.mapColumns(CR,f.name))T=normRows(CR);else throw e}}else if(ext==='xml')T=readMspXml(await f.text());else throw new Error('The format is not supported');
    var P=dashMeta(mkProj(f.name,T),f.name);/* VX-202: refuse incomplete or unnamed schedules before anything is saved */if(!/^\d{3,6}$/.test(String(P.code)))throw new Error('the file name must start with the project code, e.g. 1004_2026-12-08.xlsx');if(!P.leaves||!P.leaves.length)throw new Error('no activities found in this file — check that it is the full MS Project export');var code=scheduleTarget(f.name,selection);
    if(String(P.code)!==code)throw Error('Schedule code mismatch.');
-   await accept(f,i);
+   await accept(f,i);accepted=true;
    if(!registeredCode(code))throw Error('Project is no longer active.');
    P.excelBase=ext==='xlsx'||excelReady(code);
    var how=addP(P);
@@ -3526,7 +3526,7 @@ async function processImports(list,accept,selection,fromSrv){if(window.VX_RO){tr
    received.add(f.name);batch.add(code);(window.__vxUp=window.__vxUp||{})[code]={snap:P.snap,n:P.tasks.length};
    try{if(window.VXSTRUCT)VXSTRUCT.onImport(P)}catch(e){}
    dlog('ok',f.name+' · '+fa(P.leaves.length)+' activities · '+jdt(P.snap)+' · '+how);ok++
-  }catch(e){bad++;if(!fromSrv)upSet(i,'err',0,e.message);dlog('err',f.name+': '+e.message);if(!fromSrv)toast(e.message)}
+  }catch(e){bad++;if(!fromSrv)upSet(i,'err',accepted?1:0,e.message);dlog('err',f.name+': '+e.message);if(!fromSrv)toast(e.message)}
  }
  if(prog&&$('#dcPt')){bar.style.width='100%';$('#dcPt').textContent='storage…'}var sw=false;if(ok&&GH_ON){realSet(true);ghostSet(false);sw=true}else if(ok)realSet(true);await saveFiles();if(ok){try{var H0=JSON.parse(localStorage.getItem('ghHash')||'{}');batch.forEach(function(c){delete H0['p-'+c+'.json']});localStorage.setItem('ghHash',JSON.stringify(H0))}catch(e){}}if(ok){
   invalidateVerification();

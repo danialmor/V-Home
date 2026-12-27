@@ -11,7 +11,7 @@ const ctx={File,Event,console,dispatchEvent:noop,cur:'files',setTimeout:(fn,n)=>
  VX_CLOUD:{tenant:()=>1,putFileP:async(s,f)=>uploads.push(f.name)},VX_PD:{reload:noop},
  CLOUDF:true,GHS:{rt:1,busy:0,q:Promise.resolve()},GH_ON:false,SV:{},$:()=>null,
  readXlsx:async buf=>[{rows:JSON.parse(Buffer.from(buf).toString())}],dlIsForms:()=>false,
- stPayload:()=>({'pinfo.json':{},'p-1001.json':{},'p-2000.json':{},'delays.json':{}}),
+ stPayload:()=>({'pinfo.json':{},'p-1001.json':{t:[{Name:'Task'}]},'p-2000.json':{},'delays.json':{}}),
  ghPut:async k=>writes.push(k),writeScheduleIndex:async(w,c)=>{writes.push(...c);return 1},
  stHash:()=>1,kvSet:noop,stBadge:noop,dcSoft:noop,saveFiles:noop,srvVerify:async()=>({'p-1001.json':'ok'}),
  upStart:noop,upSet:noop,upDone:noop,invalidateVerification:noop,realSet:noop,refreshProjects:noop,

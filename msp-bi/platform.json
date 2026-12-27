@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.3.0",
+ "version": "4.3.1",
  "generated": "2026-12-27",
  "changelog": [
+  {
+   "v": "4.3.1",
+   "date": "1405/10/06",
+   "title": "Reliable schedule upload confirmation",
+   "items": [
+    "Preserve file transfer progress while verifying the selected schedule and index; report a safe server error and avoid unscoped retries."
+   ]
+  },
   {
    "v": "4.3.0",
    "date": "1405/10/06",

@@ -186,3 +186,7 @@ Project data defines project membership. Use an active 3–6 digit code for the 
 Schedules handles intake. MSP details displays the latest uniquely linked snapshot after an Excel upload. Project status owns version counts and server verification. Analysis reads schedule metrics. Documents, Delay imports, MPP conversion, Import history and Guide each render independently. The optional MSP dashboard progress view uses a matching snapshot with a baseline and keeps the original Excel tasks and history.
 
 Run node msp-bi/tests/project-registration.cjs, node msp-bi/tests/project-status.cjs and node msp-bi/tests/project-flow.cjs. The tests use isolated records, decoded workbook rows and simulated storage. For an authenticated smoke test, register a test code, upload one Excel schedule, associate its MSP identity and compare the same code across views after reload.
+
+## Schedule upload confirmation (4.3.1)
+
+Retain transfer progress independently of indexed schedule verification. Retry only the selected schedule; preserve Project data and the existing Upload layout. Run node msp-bi/tests/project-flow.cjs, node msp-bi/tests/project-registration.cjs, node msp-bi/tests/project-status.cjs and node tools/test-schedule-upload-confirmation.js.

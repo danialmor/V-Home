@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-26",
   "ecosystem": {
-    "version": "6.63.3",
+    "version": "6.63.4",
     "changelog": [
+      {
+        "v": "6.63.4",
+        "date": "1405/10/06",
+        "title": "Edit projects from Project data",
+        "items": [
+          "Edit active projects from the list or details. Keep linked records and unchanged values intact."
+        ]
+      },
       {
         "v": "6.63.3",
         "date": "1405/10/06",
@@ -1318,9 +1326,17 @@
   },
   "platforms": {
     "project-control": {
-      "version": "4.2.3",
+      "version": "4.2.4",
       "path": "msp-bi/",
       "changelog": [
+        {
+          "v": "4.2.4",
+          "date": "1405/10/06",
+          "title": "Edit projects from Project data",
+          "items": [
+            "Edit active projects from the list or details. Keep linked records and unchanged values intact."
+          ]
+        },
         {
           "v": "4.2.3",
           "date": "1405/10/06",

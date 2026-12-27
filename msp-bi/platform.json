@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.2.3",
+ "version": "4.2.4",
  "generated": "2026-12-27",
  "changelog": [
+  {
+   "v": "4.2.4",
+   "date": "1405/10/06",
+   "title": "Edit projects from Project data",
+   "items": [
+    "Edit active projects from the list or details. Keep linked records and unchanged values intact."
+   ]
+  },
   {
    "v": "4.2.3",
    "date": "1405/10/06",

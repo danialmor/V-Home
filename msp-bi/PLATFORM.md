@@ -169,3 +169,6 @@ Project data owns Active, Archive and Deleted. A confirmed deletion is recoverab
 
 ## Reserved project codes (4.2.3)
 New project forms suggest an unused code. A collision offers a separate submit action that changes only the draft code. Archived and deleted codes also offer confirmed restoration of the original project without applying the new draft. The cloud save checks the latest index, status and information documents before committing.
+
+## Project editing (4.2.4)
+The active list and project details both expose Edit. Edit opens the existing information form for the selected record, preserves its code and unchanged field values, and checks for concurrent edits. Restore archived or deleted projects before editing. Read-only and demo users cannot edit.

@@ -5516,9 +5516,11 @@ function showCodeChoice(fm,key,kind,extra){
  }
 }
 function draw(){var L=list(),opened=PINFO.rows[cur];lastF=document.activeElement;
- sheet.innerHTML='<h3 id="shT">Project information</h3><div class="sb">Same file information Project_information — Project code, people, time, area, facilities and volumes. Changes are saved for all users of this subscription and are used in the dashboard, projects card and all tabs.</div>'+
+ var editing=cur!=='new';
+ sheet.innerHTML='<h3 id="shT">'+(editing?'Edit project · '+esc2(cur):'New project')+'</h3><div class="sb">'+
+  (editing?'The code stays fixed to keep schedules, reports and files linked to this project.':'Enter a project name and an unused code.')+'</div>'+
   '<div class="vxpi"><div class="vxpi-l"><button type="button" class="btn dark" id="piNew">+ New project</button>'+L.map(function(k){var r=PINFO.rows[k];return '<button type="button" class="vxpi-i'+(k===cur?' on':'')+'" data-pi="'+esc2(k)+'"><b dir="ltr">'+esc2(r.no)+'</b> '+esc2(r.name)+'</button>'}).join('')+(L.length?'':'<p class="mut">No project has been registered yet.</p>')+'</div>'+
-  '<form class="vxpi-f" id="piF">'+form(PINFO.rows[cur]||(cur==='new'?{no:suggestCode()}:{no:cur}))+'<p class="mut" id="piMsg" role="status"></p><div id="piOptions" class="ac"></div><div class="ac"><button type="submit" class="btn dark">Save</button>'+(cur&&cur!=='new'?'<button type="button" class="btn light" id="piDel">Delete this project</button>':'')+'<button type="button" class="btn light" id="piX">Close</button></div></form></div>';
+  '<form class="vxpi-f" id="piF">'+form(editing?Object.assign({},opened,{no:cur}):{no:suggestCode()})+'<p class="mut" id="piMsg" role="status"></p><div id="piOptions" class="ac"></div><div class="ac"><button type="submit" class="btn dark">'+(editing?'Save changes':'Save')+'</button>'+(editing?'<button type="button" class="btn light" id="piDel">Delete this project</button>':'')+'<button type="button" class="btn light" id="piX">'+(editing?'Cancel':'Close')+'</button></div></form></div>';
  sheet.classList.add('on','vxpi-sh');scrim.classList.add('on');
  sheet.querySelectorAll('[data-pi]').forEach(function(b){b.onclick=function(){cur=b.dataset.pi;draw()}});
  $('#piNew').onclick=function(){cur='new';draw();var i=sheet.querySelector('input[name=no]');if(i)i.focus()};
@@ -5533,9 +5535,15 @@ function draw(){var L=list(),opened=PINFO.rows[cur];lastF=document.activeElement
    if(cur===code&&$('#piX'))$('#piX').click()
   }catch(e){if($('#piMsg'))$('#piMsg').textContent='Delete failed. '+e.message}
  };
- $('#piF').onsubmit=function(e){e.preventDefault();if(e.target.dataset.saving)return;var fm=e.target,o={},bad='';F.forEach(function(g){g[1].forEach(function(f){var v=fm.elements.namedItem(f[0]).value;if(f[2]==='n'){v=en(v).replace(/[,٬]/g,'').replace('٫','.');o[f[0]]=v===''?null:(isFinite(+v)?+v:(bad=bad||f[1],null))}else if(f[2]==='d'){var t=dIn(v);if(t===undefined)bad=bad||f[1];o[f[0]]=t||null}else o[f[0]]=v.trim()})});
+ $('#piF').onsubmit=function(e){e.preventDefault();if(e.target.dataset.saving)return;var fm=e.target,o={},bad='';F.forEach(function(g){g[1].forEach(function(f){var input=fm.elements.namedItem(f[0]),v=input.value;
+   if(editing&&f[0]==='no'){o.no=cur;return}
+   if(editing&&opened&&input.defaultValue===v&&f[0]!=='name'){
+    if(Object.prototype.hasOwnProperty.call(opened,f[0]))o[f[0]]=opened[f[0]];
+    return
+   }
+   if(f[2]==='n'){v=en(v).replace(/[,٬]/g,'').replace('٫','.');o[f[0]]=v===''?null:(isFinite(+v)?+v:(bad=bad||f[1],null))}else if(f[2]==='d'){var t=dIn(v);if(t===undefined)bad=bad||f[1];o[f[0]]=t||null}else o[f[0]]=v.trim()})});
   if(bad){$('#piMsg').textContent='Check the value for '+bad+'.';return}if(o.no==null||!o.name){$('#piMsg').textContent='Project code and name are required.';return}
-  if(!Number.isSafeInteger(o.no)||o.no<0){$('#piMsg').textContent='Enter a whole numeric project code.';return}
+  if(!editing&&(!Number.isSafeInteger(o.no)||o.no<0)){$('#piMsg').textContent='Enter a whole numeric project code.';return}
   var key=String(o.no);o.no=key;
   if(cur!=='new')key=o.no=cur;
   if(cur==='new'){
@@ -5771,7 +5779,11 @@ window.VX_PD={
  set:function(v){gsSet(v||'all')},
 list:function(){try{return gsList().map(function(x){return {uid:String(x.uid),c:x.c,n:x.n,en:x.en||'',pr:x.pr,pl:x.pl,dl:x.dl,end:x.end,endD:x.endD}})}catch(e){return []}},
  info:function(c){try{return PINFO.rows[c]||null}catch(e){return null}},infoSrc:function(){try{return PINFO.file||''}catch(e){return ''}},
- edit:function(c){try{VXPINFO.open(c)}catch(e){}},
+ edit:function(c){
+  if(window.VX_RO||window.VXDEMO)return;
+  if(c!=='new'&&(!projectAllowed(c)||ARCH.deleted[c]||ARCH.codes[c]))return;
+  window.VXPINFO.open(c)
+ },
  sched:function(c){try{var H=dHist(c)||[],F=FILES.filter(function(P){return P.code===c}).map(function(P){return {file:P.file,snap:P.snap,n:(P.tasks||[]).length}});return {hist:H.map(function(a){return {d:a.d,pr:a.pr,pl:a.pl}}),files:F}}catch(e){return {hist:[],files:[]}}},
  files:function(c){try{if(!INB.files)inboxPull();var L=INB.files||null;return L===null?null:L.filter(function(x){var m=/^(\d{3,6})[_-]/.exec(x.name);return m&&m[1]===String(c)}).map(function(x){return {name:x.name,by:x.by||'',ts:x.ts||0}})}catch(e){return null}},
  delays:projectDelays,
@@ -5967,7 +5979,7 @@ var o0=false;try{o0=localStorage.getItem(K)==='1'}catch(e){}set(o0);t.onclick=fu
 </script>
 <script src="ai-plan.js?v=35"></script>
 <script src="understand.js?v=2"></script>
-<script src="pdata.js?v=6"></script>
+<script src="pdata.js?v=7"></script>
 <script src="datekind.js?v=4"></script>
 <script>/* VX-051 sortable tables: click any column header of a table.vxsort (number-aware, Persian digits, %, signs) */
 (function(){var css=document.createElement('style');css.textContent='table.vxsort th{cursor:pointer;user-select:none;white-space:nowrap}table.vxsort th:hover{color:var(--brand,#2f78c4)}table.vxsort th[aria-sort]::after{content:" ↓";font-size:11px}table.vxsort th[aria-sort=ascending]::after{content:" ↑"}';document.head.appendChild(css);

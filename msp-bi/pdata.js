@@ -22,6 +22,7 @@
     + '#v-pdata .em{opacity:.6;font-size:12px;padding:8px 0}#v-pdata .lk{all:unset;cursor:pointer;font-size:11.5px;text-decoration:underline;opacity:.8}'
     + '#v-pdata table{width:100%;border-collapse:collapse;font-size:12px}#v-pdata th{text-align:start;font-size:11px;opacity:.7;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--t-surface,var(--bg1))}#v-pdata td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}#v-pdata tr[data-pdo]{cursor:pointer}#v-pdata tr[data-pdo]:hover td{background:var(--glass)}#v-pdata td.c{text-align:center}#v-pdata td .z{opacity:.35}'
     + '@media(max-width:980px){#v-pdata .pdg{grid-template-columns:1fr;grid-auto-rows:minmax(220px,auto)}#v-pdata .pdx{height:auto}}';
+  css+='#v-pdata [data-pded]{min-height:38px}#v-pdata td [data-pded]{margin-inline-start:8px;padding-inline:12px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var AIP = function (c) { try { if (window.VXAIPLAN && VXAIPLAN.latest) { var x = VXAIPLAN.latest(c); return x ? [x] : [] } var s = JSON.parse(localStorage.getItem('vxAiPlans') || 'null'); return (s && s.plans && s.plans[c]) || [] } catch (e) { return [] } };
@@ -34,6 +35,10 @@
 
   var registry=[], view='active', focusCode='', busy=false, notice='';
   function group(x){return x.deleted?'deleted':x.arch?'archive':'active'}
+  function editButton(x){
+    if(x.arch||x.deleted||window.VX_RO||window.VXDEMO)return '';
+    return '<button type="button" class="btn light" data-pded="'+esc(x.uid)+'" aria-label="Edit project '+esc(x.uid)+'"'+(busy?' disabled':'')+'>Edit</button>'
+  }
   function actions(x){
     if(window.VX_RO||window.VXDEMO)return '';
     function action(k,label){return '<button type="button" class="btn light" data-pdaction="'+k+'" data-code="'+esc(x.uid)+'"'+(busy?' disabled':'')+'>'+label+'</button>'}
@@ -57,14 +62,13 @@
   function overview(L) {
     var R = L.map(function (p) { return { p: p, k: counts(p.uid) } });
     return '<div class="pdg one"><div class="pc"><h3>' + ({active:'Active projects',archive:'Archived projects',deleted:'Deleted projects'})[view] + '</h3><div class="bd"><table><thead><tr><th>Code</th><th>Project</th><th>Project info</th><th>Schedule versions</th><th>MPP files</th><th>Excel / other files</th><th>Delay rows</th><th>AI plans</th><th>Actions</th></tr></thead><tbody>'
-      + R.map(function (r) { return '<tr data-pdo="' + esc(r.p.uid) + '"><td><b>' + esc(r.p.uid) + '</b></td><td>' + esc(r.p.en || r.p.n) + ' <small style="opacity:.6">' + esc(r.p.en ? r.p.n : '') + '</small>' + (r.p.arch ? ' <small class="tg">archived</small>' : r.p.nosched ? ' <small style="opacity:.6">· no schedule yet</small>' : '') + '</td><td class="c">' + (r.k.info ? '<span class="tg g">yes</span>' : '<span class="tg r">missing</span>') + '</td><td class="c">' + cell(r.k.ver) + '</td><td class="c">' + cell(r.k.f ? r.k.mpp : null) + '</td><td class="c">' + cell(r.k.f ? r.k.xl : null) + '</td><td class="c">' + cell(r.k.dl) + '</td><td class="c">' + cell(r.k.ai) + '</td><td>' + actions(r.p) + '</td></tr>' }).join('')
+      + R.map(function (r) { return '<tr data-pdo="' + esc(r.p.uid) + '"><td><b>' + esc(r.p.uid) + '</b> ' + editButton(r.p) + '</td><td>' + esc(r.p.en || r.p.n) + ' <small style="opacity:.6">' + esc(r.p.en ? r.p.n : '') + '</small>' + (r.p.arch ? ' <small class="tg">archived</small>' : r.p.nosched ? ' <small style="opacity:.6">· no schedule yet</small>' : '') + '</td><td class="c">' + (r.k.info ? '<span class="tg g">yes</span>' : '<span class="tg r">missing</span>') + '</td><td class="c">' + cell(r.k.ver) + '</td><td class="c">' + cell(r.k.f ? r.k.mpp : null) + '</td><td class="c">' + cell(r.k.f ? r.k.xl : null) + '</td><td class="c">' + cell(r.k.dl) + '</td><td class="c">' + cell(r.k.ai) + '</td><td>' + actions(r.p) + '</td></tr>' }).join('')
       + (L.length?'':'<tr><td colspan="9">No projects in this list.</td></tr>') + '</tbody></table><p class="em">Files are matched by the code at the start of their name (for example <b>1007_2026-11-28.xlsx</b>). Click a project to see everything stored for it.</p></div></div></div>';
   }
 
   function one(p) {
     var d = D(), c = p.uid, k = counts(c), I = d.info(c);
     var info = I ? '<dl class="kv">' + INFO.filter(function (q) { return I[q[0]] != null && I[q[0]] !== '' }).map(function (q) { var v = I[q[0]]; if (/start|finish/.test(q[0]) && typeof v === 'number') v = d.jd(v); if (q[0] === 'pct') v = Math.round(v) + '%'; return '<dt>' + q[1] + '</dt><dd>' + esc(v) + '</dd>' }).join('') + '</dl><p class="em">Source: ' + esc(d.infoSrc() || 'file') + '</p>' : '<p class="em">No project information for code ' + esc(c) + ' yet.</p>';
-    if(!p.arch&&!p.deleted&&!window.VX_RO&&!window.VXDEMO)info += '<button type="button" class="lk" data-pded="' + esc(c) + '">' + (I ? 'Edit manually' : 'Add manually') + '</button>';
     var sc = k.sc, ver = sc.hist.slice().reverse();
     var sched = (sc.files.length ? sc.files.map(function (f) { return '<div class="li"><span class="tg">Current</span><span dir="ltr">' + esc(f.file) + '</span><small>' + f.n + ' activities</small></div>' }).join('') : '')
       + (ver.length ? ver.map(function (h) { return '<div class="li"><span>Version ' + esc(d.jd(h.d)) + '</span><small>' + (h.pr != null ? Math.round(h.pr) + '% done' : '') + (h.pl != null ? ' · plan ' + Math.round(h.pl) + '%' : '') + '</small></div>' }).join('') : '')
@@ -92,7 +96,7 @@
       return '<option value="'+esc(x.uid)+'"'+(x.uid===sel?' selected':'')+'>'+esc(x.uid+' · '+x.n)+'</option>'
     }).join('')+'</select>';
     if(view==='archive')bar+='<label><input type="checkbox" data-pdreview'+(d.reviewing()?' checked':'')+'> Show archived projects in dashboard lists</label>';
-    if(p)bar+=actions(p);
+    if(p)bar+=editButton(p)+actions(p);
     if(!window.VX_RO&&!window.VXDEMO)bar+='<button type="button" data-pded="">Add a project</button>';
     bar+='<span role="status">'+esc(notice||(!d.ready()&&!window.VXDEMO?'Archive status not confirmed.':''))+'</span></div>';
     v.innerHTML=bar+(p?one(p):overview(L));
@@ -107,13 +111,17 @@
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('#v-pdata')) return;
+    var edit=e.target.closest('[data-pded]');
+    if(edit){
+      if(!busy&&!window.VX_RO&&!window.VXDEMO)D().edit(edit.dataset.pded||'new');
+      return
+    }
     var a=e.target.closest('[data-pdaction]');
     if(a){move(a.dataset.code,a.dataset.pdaction).catch(function(){});return}
     var r=e.target.closest('[data-pdo]'); if(r){choose(r.dataset.pdo);return}
     var b = e.target.closest('button'); if (!b) return;
     if(b.dataset.pdview){view=b.dataset.pdview;notice='';choose('');return}
     if (b.dataset.pdst != null) { if (window.VXSTRUCT) VXSTRUCT.review(b.dataset.pdst).then(function () { render() }); return }
-    if (b.dataset.pded != null) { D().edit(b.dataset.pded || 'new'); return }
   });
   document.addEventListener('change', function (e) { var t = e.target; if(t.hasAttribute('data-pdreview')){D().review(t.checked);return} if (t.closest && t.closest('#v-pdata') && t.hasAttribute('data-pdsel')) { choose(t.value) } });
   var v0 = document.getElementById('v-pdata'); if (v0) new MutationObserver(function () { if (vis() && !v0._r) { v0._r = 1; render(); D().reload().catch(function(){notice='Project refresh failed. Check your connection.';render()}) } if (!vis()) v0._r = 0 }).observe(v0, { attributes: true, attributeFilter: ['class'] });

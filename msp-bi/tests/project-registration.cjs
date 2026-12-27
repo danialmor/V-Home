@@ -8,7 +8,7 @@ const start=html.indexOf('try{(function(){',html.indexOf('/* VX-030 · Project i
 const end=html.indexOf('/* Design Planning:',start);
 assert(start>0&&end>start);
 vm.runInNewContext(html.slice(html.indexOf('var ARCH={codes:'),html.indexOf('var TABS_OPT='))+
- html.slice(html.indexOf('function projectRegistry()'),html.indexOf('window.VX_DATA=function'))+
+ html.slice(html.indexOf('function projectRegistry('),html.indexOf('window.VX_DATA=function'))+
  html.slice(start,end),ctx);
 const values={no:'۱۲۳۴',name:'Sample',pct:'٢٥٫٥',start:'۱۴۰۵/۰۱/۱۵'};
 const buttons=[];
@@ -114,5 +114,39 @@ assert.match(await submit(),/changed/);
 assert.equal(db['msp-pinfo.json'].rows['5202'].name,'Concurrent change');
 ctx.VX_RO=true;panel.render();assert.doesNotMatch(holder.innerHTML,/data-pded/);
 ctx.VX_RO=false;tab('archive');assert.doesNotMatch(holder.innerHTML,/data-pded="5301"/);
+// Exercise the actual Upload and Project status templates with the same registry as Project data.
+const startDC=html.indexOf('function renderDC(){');
+const endDC=html.indexOf('// ═════ Official Mailing',startDC);
+assert(startDC>0&&endDC>startDC);
+ctx.ARCH={codes:{1003:1},deleted:{1004:1},show:true,t:12,loaded:true};
+ctx.PINFO={rows:{1001:{name:'Renamed',sup:'Lead'},1002:{name:'Manual only'},1003:{name:'Archived'},1004:{name:'Deleted'},1005:{name:'Restricted'}},t:42};
+ctx.VXACC={sees:c=>c!=='1005'};
+ctx._dPraw=()=>[
+ {code:'1001',fa:'Outdated',sup:'Old lead',n:2,H:[],src:'local'},
+ {code:'1001',fa:'Duplicate',n:3},{code:'1003',n:4},{code:'1004',n:5},
+ {code:'1005',n:6},{code:'1006',fa:'Schedule only',n:1},{code:'1007',fa:'Sample'}
+];
+Object.assign(ctx,{DCLOG:[],META:{},REM:{tried:true},MD:{dl:[]},PC:{},fa:String,esc:String,jdt:String,stBadge(){},dToday:Date.now,dcDays:()=>1});
+els['#dcDz']={addEventListener(){}};
+vm.runInNewContext(html.slice(html.indexOf('function dcState('),html.indexOf('\n',html.indexOf('function dcExpected(')))+'\n'+html.slice(startDC,endDC),ctx);
+function checkLists(expected){
+ tab('active');ctx.renderDC();
+ const upload=$('#fiBody').innerHTML;
+ const codes=(source,re)=>Array.from(source.matchAll(re),m=>m[1]);
+ assert.deepEqual(codes(holder.innerHTML,/data-pdo="([^"]+)"/g),expected);
+ assert.deepEqual(codes(upload,/class="uppc" data-project-code="([^"]+)"/g),expected);
+ assert.deepEqual(codes(upload,/<tr data-project-code="([^"]+)"/g),expected);
+ assert($('#fiStats').innerHTML.includes('>'+expected.length+'</b> Projects'));
+ return upload
+}
+const first=checkLists(['1001','1006','1002']);
+assert.match(first,/Renamed/);assert.match(first,/Lead/);assert.match(first,/Manual only/);
+assert.doesNotMatch(first,/Outdated|Old lead|Duplicate|Restricted|Archived|Deleted|Sample/);
+ctx.PINFO.rows['1010']={name:'Added'};
+ctx.ARCH.deleted['1001']=1;delete ctx.ARCH.codes['1003'];
+checkLists(['1003','1006','1002','1010']);
+ctx.GH_ON=true;checkLists(['1002','1003','1010']);
+ctx.GH_ON=false;ctx.PINFO.rows={};ctx._dPraw=()=>[{code:'1009',fa:'Unused default'}];
+checkLists([]);
 console.log('PASS')
 })();

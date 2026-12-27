@@ -172,3 +172,6 @@ New project forms suggest an unused code. A collision offers a separate submit a
 
 ## Project editing (4.2.4)
 The active list and project details both expose Edit. Edit opens the existing information form for the selected record, preserves its code and unchanged field values, and checks for concurrent edits. Restore archived or deleted projects before editing. Read-only and demo users cannot edit.
+
+## Upload and Project status (4.2.5)
+Both views follow Project data > Active, including information-only entries. The registry supplies visible codes, order and names. Schedule version information and verification badges attach by code. Archive review on other dashboards does not change this list. Opening either view refreshes the project registry. Test all three lists with node msp-bi/tests/project-registration.cjs.

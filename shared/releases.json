@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-26",
   "ecosystem": {
-    "version": "6.63.4",
+    "version": "6.63.5",
     "changelog": [
+      {
+        "v": "6.63.5",
+        "date": "1405/10/06",
+        "title": "One active project list",
+        "items": [
+          "Upload and Project status use the active Project data list and attach schedule details by project code."
+        ]
+      },
       {
         "v": "6.63.4",
         "date": "1405/10/06",
@@ -1326,9 +1334,17 @@
   },
   "platforms": {
     "project-control": {
-      "version": "4.2.4",
+      "version": "4.2.5",
       "path": "msp-bi/",
       "changelog": [
+        {
+          "v": "4.2.5",
+          "date": "1405/10/06",
+          "title": "One active project list",
+          "items": [
+            "Upload and Project status use the active Project data list and attach schedule details by project code."
+          ]
+        },
         {
           "v": "4.2.4",
           "date": "1405/10/06",

@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.2.4",
+ "version": "4.2.5",
  "generated": "2026-12-27",
  "changelog": [
+  {
+   "v": "4.2.5",
+   "date": "1405/10/06",
+   "title": "One active project list",
+   "items": [
+    "Upload and Project status use the active Project data list and attach schedule details by project code."
+   ]
+  },
   {
    "v": "4.2.4",
    "date": "1405/10/06",

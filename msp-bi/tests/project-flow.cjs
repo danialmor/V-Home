@@ -8,7 +8,7 @@ const noop=()=>{},writes=[],uploads=[],errors=[];
 const ctx={File,Event,console,dispatchEvent:noop,cur:'files',setTimeout:(fn,n)=>n===0&&fn(),
  ARCH:{codes:{1003:1},deleted:{1004:1}},PINFO:{rows:{1001:{name:'Registered'},1002:{},1003:{},1004:{},1005:{}}},
  projectAllowed:c=>c!=='1005',FILES:[{code:'2000',file:'legacy.xlsx'}],INB:{names:{}},HIST:{},
- VX_CLOUD:{tenant:()=>1,putFileP:async(s,f)=>uploads.push(f.name)},VX_PD:{reload:noop},
+ VX_CLOUD:{tenant:()=>1,getDoc:async k=>k==='msp-index.json'?{files:writes.includes('1001')?['1001']:[]}:ctx.stPayload()[k.slice(4)],putFileP:async(s,f)=>uploads.push(f.name)},VX_PD:{reload:noop},
  CLOUDF:true,GHS:{rt:1,busy:0,q:Promise.resolve()},GH_ON:false,SV:{},$:()=>null,
  readXlsx:async buf=>[{rows:JSON.parse(Buffer.from(buf).toString())}],dlIsForms:()=>false,
  stPayload:()=>({'pinfo.json':{},'p-1001.json':{t:[{Name:'Task'}]},'p-2000.json':{},'delays.json':{}}),
@@ -40,7 +40,7 @@ vm.runInNewContext([
  await ctx.ingest([file(name,[['No','Name','Supervisor'],[1001,'Overwrite','X']])]);
  await ctx.ingest([file(name,[['broken']])]);
  assert.deepEqual(uploads,[]);assert.deepEqual(writes,[]);
- await ctx.ingest([valid],false,'1001');
+ assert.ok((await ctx.ingest([valid],false,'1001')).has(name));
  assert.deepEqual(uploads,[name],errors.join('\n'));assert.deepEqual(writes,['p-1001.json','1001']);
  assert.equal(ctx.PINFO.rows[1001].name,'Registered');assert.equal(ctx.excelReady('1001'),true);
  const before=JSON.stringify(ctx.FILES),pr={identity:{code:'1001'},versions:[{t:Date.now()}]};

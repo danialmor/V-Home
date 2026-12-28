@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.4.1",
+ "version": "4.4.2",
  "generated": "2026-12-28",
  "changelog": [
+  {
+   "v": "4.4.2",
+   "date": "1405/10/07",
+   "title": "Keep replacement schedules after reload",
+   "items": [
+    "Separate cloud originals from active schedules. Confirm deletion before replacement and verify each uploaded schedule directly."
+   ]
+  },
   {
    "v": "4.4.1",
    "date": "1405/10/07",

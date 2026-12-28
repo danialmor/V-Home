@@ -195,6 +195,12 @@ Retain transfer progress independently of indexed schedule verification. Retry o
 
 Open Intelligence → Mine with a signed-in account. Keep a separate passphrase of at least 12 characters. It unlocks the encrypted notebook on each page load and cannot be recovered. The notebook links the selected project and recognized names or codes. Times display in Tehran time. Legacy browser notes remain untouched because their account ownership is unknown.
 
-Cloud records require a server read and write confirmation. Schedule writes require the updated vertex-cloud Worker. Open the dashboard with write access to reconcile newer inbox files and verify their dates. AI routes respect cooldowns and provider availability. Manual notes work independently of AI.
+Cloud records require a server read and write confirmation. Schedule writes require the updated vertex-cloud Worker. Use Schedules to import replacements. AI routes respect cooldowns and provider availability. Manual notes work independently of AI.
 
 Run each Node test in msp-bi/tests before publishing.
+
+## 4.4.2 • Schedule replacement
+
+Project status → Delete schedule removes the code from the active schedule index after server confirmation. It keeps project registration and archived originals. Schedules accepts a fresh set of versions after deletion, even when the replacement date is earlier. Without a deletion the newest date remains current. Import history lists originals and never imports them on cloud refresh. Use the schedule uploader for files produced externally.
+
+Run node msp-bi/tests/schedule-replace.cjs to exercise deletion, immediate replacement, fresh reads and failed deletion.

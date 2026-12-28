@@ -56,7 +56,11 @@
   function pull() { var c = C(); if (!c || !c.getDoc) { loaded = 1; return Promise.resolve() }
     if (!PJ.length && !window.__vxMob) c.getDoc('msp-ai-ctx').then(function (d) { var pm = (d && d.pm) || {}; PJ = Object.keys(pm).sort().map(function (k) { return { code: k, n: String(pm[k].n || k).trim().split(/\s+/)[0] } }); if (PJ.length) { var cur = Q[I]; Q = build(); I = 0; N0 = Q.length; paint() } }).catch(function () { });
     return c.getDoc('msp-ask').catch(function () { return null }).then(function (d) { DOC = d && d.q ? d : { t: 0, q: {}, tpl: {} }; DOC.tpl = DOC.tpl || {}; loaded = 1 }, function () { loaded = 1 }) }
-  function save(fn) { var c = C(); fn(DOC); if (!c || !c.putDoc) return Promise.resolve(); var n = 0;
+  function save(fn) {
+    if(window.VXRecords)return VXRecords.change('msp-ask',d=>{
+      d=d||{q:{}};d.tpl=d.tpl||{};fn(d);return d
+    }).then(d=>{DOC=d}).catch(()=>{if(window.VXB)VXB.toast('AI answer not confirmed on server.')});
+    var c = C(); fn(DOC); if (!c || !c.putDoc) return Promise.resolve(); var n = 0;
     return (function go() { return c.getDoc('msp-ask').catch(function () { return null }).then(function (d) { d = d && d.q ? d : { t: 0, q: {}, tpl: {} }; d.tpl = d.tpl || {}; fn(d); var t0 = d.t || 0; d.t = Date.now(); DOC = d; return c.putDoc('msp-ask', d, t0) }).catch(function (e) { if (e && e.conflict && ++n < 3) return go() }) })() }
   function best(it) { var A = it.ans || {}, R = it.role || {}, sc = {}; Object.keys(A).forEach(function (u) { if (A[u] === '?') return; sc[A[u]] = (sc[A[u]] || 0) + roleW(R[u]) });
     var k = Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a] })[0]; return k ? { a: k, w: sc[k], n: Object.keys(A).length } : null }

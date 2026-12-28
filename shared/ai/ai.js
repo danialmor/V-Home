@@ -285,11 +285,11 @@ html[dir=rtl] #vxai{direction:rtl}
   function needCloud() { if (window.VX_CLOUD) return Promise.resolve(window.VX_CLOUD); return new Promise(function (res) { var sc = document.createElement('script'); sc.src = new URL('../cloud.js', BASE).href; sc.onload = function () { res(window.VX_CLOUD || null) }; sc.onerror = function () { res(null) }; document.head.appendChild(sc) }) }
   async function loadSrv() {
     // 1) VERTEX Cloud (Cloudflare) doc "ai-config" — set in control panel → هوش مصنوعی
-    try { const CL = await needCloud(); if (CL && CL.on) { const j = await CL.getDoc('ai-config'); if (j && (j.k || j.model || j.mode)) { SRV = { k: dec(j.k), model: j.model || '', t: j.t || 0, mode: j.mode || 'coarena', enabled: j.enabled !== false, name: j.name || '', prompt: String(j.prompt || '').slice(0, 2000), prov: (j.providers || []).filter(p => p && p.on !== false && p.base).map(p => ({ id: String(p.id || p.name), name: p.name || p.id, base: String(p.base).replace(/\/+$/, ''), k: dec(p.k), model: p.model || '', pri: +p.pri || 0, tier: p.tier === 'owner' || p.tier === 'owner' ? 'owner' : '', rpd: +p.rpd || 0 })).sort((a, b) => a.pri - b.pri) }; return applySrv(); } } } catch (e) {}
+    try { const CL = await needCloud(); if (CL && CL.on) { const j = await CL.getDoc('ai-config'); if (j && (j.k || j.model || j.mode || Array.isArray(j.providers) || j.enabled === false)) { SRV = { k: dec(j.k), model: j.model || '', t: j.t || 0, mode: j.mode || 'coarena', enabled: j.enabled !== false, name: j.name || '', prompt: String(j.prompt || '').slice(0, 2000), prov: (j.providers || []).filter(p => p && p.on !== false && p.base).map(p => ({ id: String(p.id || p.name), name: p.name || p.id, base: String(p.base).replace(/\/+$/, ''), k: dec(p.k), model: p.model || '', pri: +p.pri || 0, tier: p.tier === 'owner' || p.tier === 'owner' ? 'owner' : '', rpd: +p.rpd || 0 })).sort((a, b) => a.pri - b.pri) }; return applySrv(); } } } catch (e) {}
     // Settings live in the control panel (هوش مصنوعی) → shared/ai/config.json. GitHub API first (fresh), Pages copy as fallback.
     const tries = ['https://api.github.com/repos/danialmor/VERTEX/contents/shared/ai/config.json?ref=main&t=' + Date.now(), BASE + 'config.json?t=' + Date.now()];
     for (const u of tries) {
-      try { const r = await fetch(u, { cache: 'no-store', headers: u.includes('api.github') ? { Accept: 'application/vnd.github.raw+json' } : {} }); if (r.ok) { const j = await r.json(); if (j && (j.k || j.model || j.mode)) { SRV = { k: dec(j.k), model: j.model || '', t: j.t || 0, mode: j.mode || 'coarena', enabled: j.enabled !== false, name: j.name || '', prompt: String(j.prompt || '').slice(0, 2000), prov: (j.providers || []).filter(p => p && p.on !== false && p.base).map(p => ({ id: String(p.id || p.name), name: p.name || p.id, base: String(p.base).replace(/\/+$/, ''), k: dec(p.k), model: p.model || '', pri: +p.pri || 0, tier: p.tier === 'owner' || p.tier === 'owner' ? 'owner' : '', rpd: +p.rpd || 0 })).sort((a, b) => a.pri - b.pri) }; break; } } } catch (e) {}
+      try { const r = await fetch(u, { cache: 'no-store', headers: u.includes('api.github') ? { Accept: 'application/vnd.github.raw+json' } : {} }); if (r.ok) { const j = await r.json(); if (j && (j.k || j.model || j.mode || Array.isArray(j.providers) || j.enabled === false)) { SRV = { k: dec(j.k), model: j.model || '', t: j.t || 0, mode: j.mode || 'coarena', enabled: j.enabled !== false, name: j.name || '', prompt: String(j.prompt || '').slice(0, 2000), prov: (j.providers || []).filter(p => p && p.on !== false && p.base).map(p => ({ id: String(p.id || p.name), name: p.name || p.id, base: String(p.base).replace(/\/+$/, ''), k: dec(p.k), model: p.model || '', pri: +p.pri || 0, tier: p.tier === 'owner' || p.tier === 'owner' ? 'owner' : '', rpd: +p.rpd || 0 })).sort((a, b) => a.pri - b.pri) }; break; } } } catch (e) {}
     }
     applySrv();
   }
@@ -302,7 +302,7 @@ html[dir=rtl] #vxai{direction:rtl}
   }
   function kst() {
     const el = box.querySelector('#vxaiKst'); if (!el) return;
-    el.innerHTML = SRV.k ? 'کلید API: <b>✓ تنظیم‌شده توسط مدیر · روی سرور</b>' : 'کلید API: <span style="color:#a3520f">هنوز توسط مدیر وارد نشده</span>';
+    el.textContent = SRV.enabled === false ? 'AI disabled' : (VIAHUB ? 'Server connection' : chain().length + ' AI routes configured');
     const adm = box.querySelector('.adm'); if (adm) adm.hidden = !(window.VX_ADMIN && window.VX_ADMIN.can());
   }
   const CFG_K = 'vxaiCfg';
@@ -312,7 +312,7 @@ html[dir=rtl] #vxai{direction:rtl}
   const setEl = box.querySelector('#vxaiSet');
   const fld = k => setEl.querySelector('[data-k=' + k + ']');
   function saveCfg() { try { const o = Object.assign({}, cfg); delete o.mode; localStorage.setItem(CFG_K, JSON.stringify(o)); } catch (e) {} setEl.classList.toggle('loc', cfg.mode === 'local'); label(); }
-  function label() { if (VIAHUB && cfg.mode !== 'local') { stEl.textContent = 'آنلاین · Coarena از طریق سرور خودمان · ' + cfg.model; return; } if (cfg.mode === 'local') { if (!ready) stEl.textContent = 'محلی · Qwen 0.5B · بدون سرور'; } else stEl.textContent = 'آنلاین · Coarena · ' + cfg.model + (SRV.k ? '' : ' · کلید در کنترل پنل وارد نشده'); }
+  function label() { if (VIAHUB && cfg.mode !== 'local') { stEl.textContent = 'آنلاین · Coarena از طریق سرور خودمان · ' + cfg.model; return; } if (cfg.mode === 'local') { if (!ready) stEl.textContent = 'محلی · Qwen 0.5B · بدون سرور'; } else stEl.textContent = SRV.enabled === false ? 'AI disabled' : 'Online · ' + (configured ? chain().length + ' AI routes configured' : 'Loading settings…'); }
   fld('mode').value = cfg.mode;
   ['mode', 'model'].forEach(k => fld(k).addEventListener('change', () => { cfg[k] = fld(k).value.trim(); if (k === 'model') cfg.modelSet = 1; saveCfg(); if (k === 'mode' && cfg.mode === 'local') ensureWorker(); }));
   let modelsLoaded = false;
@@ -337,7 +337,15 @@ html[dir=rtl] #vxai{direction:rtl}
     } catch (err) { sys('ذخیره انجام نشد: ' + String(err.message || err).replace(/</g, '&lt;')); }
     b.disabled = false; b.textContent = 'ذخیره روی سرور';
   });
-  saveCfg(); loadSrv();
+  let configured = false;
+  saveCfg();
+  const configReady = loadSrv().then(() => {
+    configured = true; label();
+    window.dispatchEvent(new Event('vxai-configured'));
+  });
+  function onlineReady() {
+    return configured && SRV.enabled !== false && cfg.enabled !== false && cfg.mode !== 'local' && (VIAHUB || chain().length > 0);
+  }
 
   const API = 'https://coarena.ai/api/v1';
   // On our own server the hub holds the Coarena key (config ai_key) and proxies: /api/v1/ai/stream, /api/v1/ai/feedback.
@@ -375,7 +383,7 @@ html[dir=rtl] #vxai{direction:rtl}
   const rtSave = () => { try { localStorage.setItem(RT_K, JSON.stringify(RT)) } catch (e) { } };
   const rtGet = id => (RT[id] = RT[id] || { ms: 0, n: 0, fail: 0, until: 0 });
   function rtOk(id, ms) { const r = rtGet(id); if (r.day !== utcDay()) { r.day = utcDay(); r.cnt = 0 } r.cnt = (r.cnt || 0) + 1; r.ms = r.n ? Math.round(r.ms * 0.7 + ms * 0.3) : Math.round(ms); r.n = Math.min(50, r.n + 1); r.fail = 0; r.until = 0; rtSave() }
-  function rtBad(id, why) { const r = rtGet(id); if (/balance|insufficient|quota|daily free limit|402/i.test(why || '')) { r.fail = 5; r.until = Date.now() + 6 * 3600000; rtSave(); return } r.fail = Math.min(5, r.fail + 1); r.until = Date.now() + Math.min(15, Math.pow(2, r.fail - 1)) * 60000; rtSave() }
+  function rtBad(id, why) { const r = rtGet(id); if (/balance|insufficient|quota|daily free (limit|allocation)|402/i.test(why || '')) { r.fail = 5; r.until = Date.now() + 6 * 3600000; rtSave(); return } r.fail = Math.min(5, r.fail + 1); r.until = Date.now() + Math.min(15, Math.pow(2, r.fail - 1)) * 60000; rtSave() }
   (async () => { try { const CL = await needCloud(); if (!CL || !CL.on) return; const j = await CL.getDoc('ai-usage'); const D = (j && j.d) || {}; const days = Object.keys(D).sort().slice(-7), agg = {};
     days.forEach(d => Object.keys(D[d]).forEach(pid => { const a = D[d][pid], b = agg[pid] = agg[pid] || { ok: 0, ms: 0 }; b.ok += a.ok || 0; b.ms += a.ms || 0 }));
     Object.keys(agg).forEach(pid => { const a = agg[pid]; if (a.ok >= 3) { const r = rtGet(pid); if (!r.n) { r.ms = Math.round(a.ms / a.ok); r.n = 1 } } }); rtSave() } catch (e) { } })();
@@ -399,7 +407,13 @@ html[dir=rtl] #vxai{direction:rtl}
     catch (e) { if (!(signal && signal.aborted)) { meter(p.id, false, performance.now() - t0); rtBad(p.id, String(e.message || e)) } else { const r = rtGet(p.id), el = performance.now() - t0 + HEDGE; if (!r.n || r.ms < el) { r.ms = Math.round(Math.max(r.ms, el)); r.n = Math.max(1, r.n); rtSave() } } throw new Error(p.name + ': ' + (lim.signal.aborted && !(signal && signal.aborted) ? 'timeout' : (e.message || e))) }
     finally { clearTimeout(tm); if (signal) signal.removeEventListener('abort', onAb) }
   }
+  function available(C) {
+    return C.filter(p=>!(RT[p.id]?.until>Date.now())&&!(p.rpd&&RT[p.id]?.day===utcDay()&&RT[p.id].cnt>=p.rpd));
+  }
   function askRouted(C, msgs, max, task) {
+    C=available(C);
+    if(!C.length)return Promise.reject(Error('AI services are cooling down or out of quota. Try again later.'));
+
     const L = route(C, task); return new Promise((res, rej) => { let i = 0, live = 0, done = false, errs = [], hedge = 0; const stop = new AbortController();
       const next = () => { if (done || i >= L.length) { if (!live && !done) rej(new Error(errs.join(' · ') || 'no provider')); return } const p = L[i++]; live++;
         clearTimeout(hedge); if (i < L.length) hedge = setTimeout(next, HEDGE);
@@ -425,7 +439,7 @@ html[dir=rtl] #vxai{direction:rtl}
 
   let ctl = null;
   async function online(msgs) {
-    if (!VIAHUB) { const C = chain(); if (C.length) return onlineChain(msgs, route(C)); }
+    if (!VIAHUB) { const C = available(chain()); if (!C.length) {finish();sys('AI services are cooling down or out of quota. Try again later.');return} return onlineChain(msgs, route(C)); }
     ctl = new AbortController();
     let r;
     if (VIAHUB) return viaHub(msgs);
@@ -492,12 +506,12 @@ html[dir=rtl] #vxai{direction:rtl}
   /* VX-109 actions: a page that sets window.VXAI_ACT lets the assistant record what it is told (typed or spoken) */
   function runActions(el) { if (!window.VXAI_ACT || !el) return; const t = el.textContent, re = /```\s*action\s*([\s\S]*?)```/gi; let m, acts = [];
     while ((m = re.exec(t))) { try { acts.push(JSON.parse(m[1].trim())) } catch (e) { } }
-    if (!acts.length) return; el.textContent = t.replace(re, '').trim() || 'Done.';
+    if (!acts.length) return; el.__mineAction=acts.some(a=>a.type==='mine');el.textContent='Checking server confirmation…';
     acts.forEach(a => { const n = document.createElement('div'); n.className = 'm sys vxact'; n.textContent = '… ' + (a.type || 'action'); log.appendChild(n); log.scrollTop = log.scrollHeight;
-      Promise.resolve().then(() => VXAI_ACT.run(a)).then(r => { n.textContent = r; n.classList.add('ok') }, e => { n.textContent = '✕ ' + (e && e.message || e); n.classList.add('err') }) }) }
+      Promise.resolve().then(() => VXAI_ACT.run(a)).then(r => { el.textContent='Server result';n.textContent = r; n.classList.add('ok') }, e => { el.textContent='Action failed';n.textContent = '✕ ' + (e && e.message || e); n.classList.add('err') }) }) }
   function postAnswer(el) { runActions(el); if (!el || !el.textContent) return; let t = el.textContent, na = /^\s*\[\?\]/.test(t); if (na) t = t.replace(/^\s*\[\?\]\s*/, ''); if (window.__vxChat) { __vxChat.add('a', t); el.innerHTML = __vxChat.md(t); __vxChat.tools(el, t) } else el.textContent = t; if (na) { const n = document.createElement('div'); n.className = 'm sys'; n.textContent = 'این پرسش برای بررسی به مدیر سیستم فرستاده شد.'; el.after(n); }
     el.classList.add('vxtype'); try { window.vxScramble && vxScramble(el) } catch (e) {}
-    el.__vxq = lastQ; el.__vxa = t; logQA(lastQ, t, na).then(id => { if (id) el.dataset.qa = id; try { window.dispatchEvent(new CustomEvent('vxai-answer', { detail: { q: lastQ, a: t, na } })) } catch (e) { } }); }
+    el.__vxq = lastQ; el.__vxa = t; logQA(lastQ, t, na).then(id => { if (id) el.dataset.qa = id; try { window.dispatchEvent(new CustomEvent('vxai-answer', { detail: { q: el.__vxq, a: t, na, mineAction:el.__mineAction } })) } catch (e) { } }); }
   function finish() { if (cur && cur.textContent) { postAnswer(cur); hist.push({ role: 'assistant', content: cur.textContent }); if (window.__vxSay) window.__vxSay(cur.textContent); } cur = null; gen = false; ctl = null; fab.classList.remove('busy'); btn.textContent = '↑'; }
   function rateBar(el, id) {
     const d = document.createElement('div'); d.className = 'rate';
@@ -518,7 +532,9 @@ html[dir=rtl] #vxai{direction:rtl}
     q = (q || '').trim(); if (!q) return; lastQ = q;
     if (gen) return;
     const isOn = cfg.mode !== 'local';
-    if (isOn && !SRV.k && !VIAHUB) { setEl.hidden = false; loadModels(); kst(); sys('دستیار هنوز راه‌اندازی نشده: مدیر باید در کنترل پنل ← «هوش مصنوعی» کلید Coarena را وارد کند.'); return; }
+    if (!configured) return configReady.then(() => send(q, regen));
+    if (SRV.enabled === false || cfg.enabled === false) { sys('AI is disabled in settings.'); return; }
+    if (isOn && !onlineReady()) { sys('No online AI service configured.'); return; }
     const quick = !isOn && facts(q); if (quick) { msg('u', q); msg('a', quick); if (window.__vxSay) window.__vxSay(quick); return; }
     if (!isOn) ensureWorker();
     msg('u', q); hist.push({ role: 'user', content: q }); hist = hist.slice(-4); if (window.__vxChat && !regen) __vxChat.add('u', q);
@@ -556,7 +572,14 @@ html[dir=rtl] #vxai{direction:rtl}
   const minePaint = () => { mineB.hidden = !window.VXMINE_ADD; mineB.classList.toggle('on', mineOn); document.documentElement.classList.toggle('mineglow', mineOn && box.classList.contains('open')); mineB.textContent = mineOn ? '● Mine' : '○ Mine'; mineB.title = mineOn ? 'On: answers are saved to your page «Mine»' : 'Off: tap to save answers to your page «Mine»'; mineB.setAttribute('aria-pressed', mineOn) };
   minePaint(); setTimeout(minePaint, 3000);
   mineB.addEventListener('click', () => { mineOn = !mineOn; try { localStorage.setItem('vxMineOn', mineOn ? '1' : '0') } catch (e) {} minePaint() });
-  window.addEventListener('vxai-answer', e => { if (!mineOn || !window.VXMINE_ADD || !e.detail || !e.detail.a) return; try { VXMINE_ADD({ t: String(e.detail.q || 'Answer').slice(0, 90), q: '', a: String(e.detail.a).replace(/```action[\s\S]*?```/g, '').trim() }) } catch (x) {} });
+  window.addEventListener('vxai-answer', async e => {
+    if (!mineOn || !window.VXMINE_ADD || e.detail?.mineAction || !e.detail?.a) return;
+    if (/```action[^`]*"type"\s*:\s*"mine"/i.test(e.detail.a)) return;
+    const a=String(e.detail.a).replace(/```action[\s\S]*?```/g,'').trim();
+    if (!a) return;
+    try { await VXMINE_ADD({ t:String(e.detail.q || 'Answer').slice(0,90),q:'',a }); }
+    catch (err) { sys('Mine did not confirm the save. Open Mine to check the notebook.'); }
+  });
   ttsB.addEventListener('click', () => { tts = !tts; try { localStorage.setItem('vxaiTts', tts ? '1' : '0'); } catch (e) {} if (!tts) try { speechSynthesis.cancel(); } catch (e) {} ttsPaint(); });
   const isFa = (t) => /[؀-ۿ]/.test(t);
   function say(t) {
@@ -654,7 +677,7 @@ html[dir=rtl] #vxai{direction:rtl}
   fab.addEventListener('click', toggle);
   // Programmatic one-shot question (no chat UI): used by page widgets (e.g. the home spotlight). Resolves to the answer text.
   async function ask(q, sysTxt, opt) {
-    opt = opt || {}; if (cfg.enabled === false) throw new Error('off');
+    await configReady; opt = opt || {}; if (SRV.enabled === false || cfg.enabled === false) throw new Error('off');
     const msgs = [{ role: 'system', content: opt.raw ? (sysTxt || '') : (sysTxt || '') + '\n\n' + context(q) }, { role: 'user', content: q }];
     if (VIAHUB && cfg.mode !== 'local') { const r = await fetch('/api/v1/ai', { method: 'POST', headers: { 'Authorization': 'Bearer ' + htok(), 'Content-Type': 'application/json' }, body: JSON.stringify({ system: msgs[0].content, prompt: q, model: cfg.model }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j.text || ''; }
     const C = chain();
@@ -1131,5 +1154,5 @@ html body #vxai[data-ai-theme] header button[hidden]{display:none!important}
   /* for the AI platform tabs (shared/ai/tabs.js): the live route with its memory, and one question to one chosen service */
   const svcList = () => { const C = chain(); return route(C).map((p, i) => { const r = RT[p.id] || {}; return { id: p.id, name: p.name, base: p.base, model: p.model, owner: p.tier === 'owner', rank: i + 1, ms: r.n ? r.ms : null, n: r.n || 0, fail: r.fail || 0, until: r.until > Date.now() ? r.until : 0, today: r.day === utcDay() ? (r.cnt || 0) : 0, rpd: p.rpd || 0 } }) };
   async function askVia(id, q) { const p = chain().find(x => x.id === id); if (!p) throw new Error('unknown service'); const t0 = performance.now(); const a = await callOne(p, [{ role: 'system', content: 'Answer clearly and briefly.' }, { role: 'user', content: q }], 800); return { a, ms: Math.round(performance.now() - t0) } }
-  window.VXAI = { open: () => { if (!box.classList.contains('open')) toggle(); }, full: (on) => { if (!window.VXAI_PAGE) return goAI(); setFull(on !== false); if (!box.classList.contains('open')) toggle(); }, send: (q, r) => window.VXAI_PAGE ? send(q, r) : goAI(q), ask, services: svcList, askVia, ready: () => !!(cfg && (VIAHUB || (cfg.mode !== 'local' && SRV.k))) };
+  window.VXAI = { open: () => { if (!box.classList.contains('open')) toggle(); }, full: (on) => { if (!window.VXAI_PAGE) return goAI(); setFull(on !== false); if (!box.classList.contains('open')) toggle(); }, send: (q, r) => window.VXAI_PAGE ? send(q, r) : goAI(q), ask, services: svcList, askVia, ready: onlineReady, configured: configReady };
 })();

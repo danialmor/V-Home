@@ -271,8 +271,32 @@
   });
   var v0 = document.getElementById('v-aip'); if (v0) new MutationObserver(function () { if (v0.classList.contains('active') && !v0._r) { v0._r = 1; render() } if (!v0.classList.contains('active')) v0._r = 0 }).observe(v0, { attributes: true, attributeFilter: ['class'] });
   /* ── saved plans (cloud doc msp-aiplans, per project) shown in Project Control › AI plans ── */
-  var SV = { plans: {}, t: 0 }; (function () { try { var c = JSON.parse(localStorage.getItem('vxAiPlans') || 'null'); if (c) SV = c } catch (e) { } if (window.VX_CLOUD) Promise.resolve(VX_CLOUD.ready).then(function () { return VX_CLOUD.getDoc('msp-aiplans') }).then(function (d) { if (d && d.plans && (d.t || 0) >= (SV.t || 0)) { SV = d; try { localStorage.setItem('vxAiPlans', JSON.stringify(SV)) } catch (e) { } try { document.dispatchEvent(new Event('vx:aiplans')) } catch (e) { } } }).catch(function () { }) })();
-  function persist() { SV.t = Date.now(); try { localStorage.setItem('vxAiPlans', JSON.stringify(SV)) } catch (e) { } if (!window.VX_CLOUD) return Promise.resolve(); return VX_CLOUD.getDoc('msp-aiplans').then(function (d) { var t = d && d.t || 0; if (d && d.plans) Object.keys(d.plans).forEach(function (c) { var mine = SV.plans[c] || [], ids = mine.map(function (p) { return p.id }); (d.plans[c] || []).forEach(function (p) { if (ids.indexOf(p.id) < 0 && !(SV.del || {})[p.id]) mine.push(p) }); SV.plans[c] = mine }); return VX_CLOUD.putDoc('msp-aiplans', SV, t || undefined) }) }
+  var SV={plans:{},t:0};
+  function showSaved(d){
+    if(d&&d.plans&&d.t>=SV.t){
+      SV=d;
+      document.dispatchEvent(new Event('vx:aiplans'));
+      var box=document.getElementById('aipSaved');if(box)box.outerHTML=saved(LASTSEL)
+    }
+  }
+  VXRecords.read('msp-aiplans').then(showSaved).catch(()=>console.warn('AI plans unavailable'));
+  async function persist(code,add,remove,hidden){
+    var d=await VXRecords.change('msp-aiplans',function(data){
+      data=data||{plans:{}};
+      if(!data.plans)throw Error('Invalid plan data');
+      if(add){
+        var list=data.plans[code]||[];
+        if(!list.some(p=>p.id===add.id))data.plans[code]=[add].concat(list)
+      }
+      if(remove){
+        data.plans[code]=(data.plans[code]||[]).filter(p=>p.id!==remove);
+        (data.del=data.del||{})[remove]=1
+      }
+      if(hidden)(data.hid=data.hid||{})[hidden]=!data.hid[hidden];
+      return data
+    });
+    showSaved(d)
+  }
   function snapshot() { var R = S.res; if (!R) return null; var x = R.x, base = { id: 'p' + Date.now().toString(36), at: Date.now(), code: String(x.p.code), proj: x.p.en || x.p.fa, tpl: S.tpl, by: (window.VXUSER && VXUSER.name) || '' };
     var gn = {}; (x.P.tasks || []).forEach(function (t) { if (t.sum && t.w) gn[t.w] = t.n }); base.gn = gn; try { var o0 = document.getElementById('apOut'); if (o0) { var cl = o0.cloneNode(true); [].forEach.call(cl.querySelectorAll('.acts,.tfdd'), function (n) { n.remove() }); [].forEach.call(cl.querySelectorAll('select[data-chg]'), function (sel) { var sp = document.createElement('span'); sp.textContent = sel.options[sel.selectedIndex].text; sel.replaceWith(sp) }); [].forEach.call(cl.querySelectorAll('[hidden]'), function (n) { n.removeAttribute('hidden') }); base.html = cl.innerHTML } } catch (e) { }
     var row = function (q) { return [q.t.w || '', q.t.n, q.t.bs || 0, q.t.bf || 0, q.t.s, q.t.f, q.ns || 0, q.nf || 0, q.cut || 0, q.mv || 0, q.t.crit ? 1 : 0] };
@@ -280,8 +304,8 @@
     if (R.kind === 'multi') return Object.assign(base, { title: 'Recover ' + R.N + ' d across ' + R.ph.length + ' milestones', method: 'multi', want: R.N, got: R.got, ms: R.ph.map(function (q) { return [q.m.w + ' ' + q.m.n, q.m.bf || 0, q.m.f, q.nf, q.sv] }), rows: R.rows.map(row), method: R.method || 'prop' });
     if (R.kind === 'ahead') return Object.assign(base, { title: 'Look-ahead ' + S.look + ' days', rows: R.rows.map(row), ms: [] });
     return Object.assign(base, { title: 'What-if: ' + R.a.n + ' slips ' + R.N + ' d', ms: [], rows: [], note: 'Milestone moves ' + R.eff + ' days.' }) }
-  function savePlan(b) { var p = snapshot(); if (!p) return; var nm = prompt('Name for this plan', p.title); if (nm === null) return; p.title = nm || p.title; (SV.plans[p.code] = SV.plans[p.code] || []).unshift(p); b.disabled = true; b.textContent = 'Saving…';
-    persist().then(function () { b.textContent = 'Saved ✓ — see Project Control › AI plans' }).catch(function () { b.textContent = 'Saved on this device (online save failed)' }).then(function () { b.disabled = false }) }
+  function savePlan(b) { var p = snapshot(); if (!p) return; var nm = prompt('Name for this plan', p.title); if (nm === null) return; p.title = nm || p.title;  b.disabled = true; b.textContent = 'Saving…';
+    persist(p.code,p).then(function () { b.textContent = 'Saved ✓ — see Project Control › AI plans' }).catch(function () { b.textContent = 'Server save not confirmed. Retry.' }).then(function () { b.disabled = false }) }
   var MN = { prop: 'Proportional compression', crit: 'Critical first', long: 'Longest activities first', fast: 'Fast-tracking', multi: 'Multi-milestone' };
   var LASTSEL = null;
 
@@ -321,8 +345,10 @@
       + (p.ms && p.ms.length && !p.html ? '<table class="tbl" style="margin-top:8px;font-size:12px"><thead><tr><th>Milestone</th><th style="color:#b42318">First plan</th><th>Current plan</th><th style="color:#067647">New plan</th><th>Days recovered</th></tr></thead><tbody>' + p.ms.map(function (m) { return '<tr><td>' + esc(m[0]) + '</td><td style="color:#b42318">' + jd(m[1]) + '</td><td>' + jd(m[2]) + '</td><td style="color:#067647;font-weight:600">' + jd(m[3]) + '</td><td>' + (m[4] || 0) + ' d</td></tr>' }).join('') + '</tbody></table>' : '') + (p.note ? '<p class="mut" style="font-size:12px;margin:6px 0 0">' + esc(p.note) + '</p>' : '')
       + (!open ? (p.html ? '<div class="aipv" data-pid="' + p.id + '"><div class="acts"><button type="button" data-vlv="1">Level 1</button><button type="button" data-vlv="2">Level 2</button><button type="button" data-vlv="3">Level 3</button><button type="button" data-vlv="0">Expand all</button></div>' + p.html + '</div>' : p.rows.length ? tree(p) : '') : '') + '</div>' }).join('') + '</div>' }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-apo],[data-apx]'); if (!b) return;
-    if (b.dataset.apo) { SV.hid = SV.hid || {}; SV.hid[b.dataset.apo] = !SV.hid[b.dataset.apo] } else { if (!confirm('Delete this saved plan?')) return; var k = b.dataset.apx.split(':'); SV.plans[k[0]] = (SV.plans[k[0]] || []).filter(function (p) { return p.id !== k[1] }); (SV.del = SV.del || {})[k[1]] = 1; persist() }
-    var box = document.getElementById('aipSaved'); if (box) box.outerHTML = saved(LASTSEL) });
+    if (!b.dataset.apo && !confirm('Delete this saved plan?')) return;
+    var k=(b.dataset.apx||'').split(':');b.disabled=true;
+    persist(k[0],null,k[1],b.dataset.apo).catch(()=>{b.disabled=false;alert('Server update not confirmed. Reload and retry.')})
+  });
   window.VXAIPLAN = { all: function () { return SV.plans || {} }, latest: function (c) { var L = (SV.plans && SV.plans[String(c)]) || []; return L.slice().sort(function (a, b) { return b.at - a.at })[0] || null }, plan: plan, render: render, saved: function (sel) { return saved(sel) } };
 })();
 /* VX-126 plan table: narrow "New dur." and change columns, more room for activity names */

@@ -13,11 +13,33 @@
      GET    /ai/v1/models                    → the allowed Workers AI models
      GET|PUT|DELETE /ai/cred                 → Cloudflare API token for Workers AI, kept only inside the worker (never returned)
    Names: doc [a-z0-9._-]{1,60}; site [a-z0-9-]{1,40}; file name ≤120 chars, no slashes, known extensions. */
-const VERSION = '1.7.0-guard';
+const VERSION = '1.7.1-schedules';
 // 1.6.0: documents live in D1 (binding DB; 100k writes/day free) instead of KV (1k writes/day); KV is read as fallback for docs not yet moved, files stay in KV
 const D1MAX = 1900000;
-async function dGet(env, k) { if (env.DB) { const r = await env.DB.prepare('SELECT v FROM docs WHERE k=?').bind(k).first().catch(() => null); if (r) return r.v } return env.VX ? env.VX.get('doc:' + k) : null }
-async function dPut(env, k, t, by) { let pt = 0; try { pt = JSON.parse(t).t || 0 } catch (e) { } if (env.DB && t.length <= D1MAX) { await env.DB.prepare('INSERT INTO docs (k,v,t,ts,by) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(k) DO UPDATE SET v=?2,t=?3,ts=?4,by=?5').bind(k, t, pt, Date.now(), by).run(); return } await env.VX.put('doc:' + k, t, { metadata: { ts: Date.now(), by } }) }
+function docRevision(doc) {
+  // A schedule's t holds task rows. It must never be bound to the SQL timestamp column.
+  return Number.isSafeInteger(doc?.t) ? doc.t : 0;
+}
+function fitsDB(value) {
+  return value.length <= D1MAX && new TextEncoder().encode(value).length <= D1MAX;
+}
+async function dGet(env,k) {
+  if (env.DB) {
+    const row=await env.DB.prepare('SELECT v FROM docs WHERE k=?').bind(k).first();
+    if (row) return row.v;
+  }
+  return env.VX ? env.VX.get('doc:'+k) : null;
+}
+async function dPut(env,k,t,by) {
+  const pt=docRevision(JSON.parse(t));
+  if (env.DB && fitsDB(t)) {
+    await env.DB.prepare('INSERT INTO docs (k,v,t,ts,by) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(k) DO UPDATE SET v=?2,t=?3,ts=?4,by=?5').bind(k,t,pt,Date.now(),by).run();
+    return;
+  }
+  // An older SQL row takes precedence over KV. Do not acknowledge a shadowed upload.
+  if(env.DB && await env.DB.prepare('SELECT 1 FROM docs WHERE k=?').bind(k).first())throw Error('Document exceeds the database row limit');
+  await env.VX.put('doc:'+k,t,{metadata:{ts:Date.now(),by}});
+}
 // 1.5.1: hosts that speak the OpenAI Responses API only (RESP) get chat/completions translated to /responses and back (incl. stream)
 // 1.5.0: /relay/<host>/… — forwards AI API calls (OpenAI-compatible) to allow-listed hosts for sites the browser cannot reach directly (CORS / network)
 const RELAY = ['api.xingchiapi.com', 'api.openai.com', 'api.deepseek.com', 'openrouter.ai', 'api.groq.com', 'api.mistral.ai', 'generativelanguage.googleapis.com', 'coarena.ai', 'api.avalai.ir', 'integrate.api.nvidia.com', 'api.cerebras.ai', 'api.sambanova.ai', 'models.github.ai', 'open.bigmodel.cn', 'api.llm7.io'];
@@ -106,7 +128,7 @@ export default {
     if (!c.ok) return json({ error: 'origin-not-allowed' }, 403, H);
     const url = new URL(req.url), seg = url.pathname.split('/').filter(Boolean).map(decodeURIComponent), m = req.method;
     try {
-      if (seg[0] === 'health') return json({ ok: true, version: VERSION, kv: !!env.VX }, 200, H);
+      if (seg[0] === 'health') return json({ ok: true, version: VERSION, kv: !!env.VX, d1: !!env.DB }, 200, H);
       if (seg[0] === 'ai' && seg[1] === 'v1') { if (seg[2] === 'models') return json({ object: 'list', data: AI_MODELS.map(id => ({ id, object: 'model' })) }, 200, H); if (seg[2] === 'chat' && seg[3] === 'completions' && m === 'POST') return aiChat(req, env, H).catch(e => { const m = String(e && e.message || e); return json({ error: { message: /4006|neurons/.test(m) ? 'Cloudflare AI: daily free limit used up (resets 00:00 UTC)' : 'Cloudflare AI: ' + m.slice(0, 200) } }, /4006|neurons/.test(m) ? 429 : 500, H) }); }
       if (seg[0] === 'relay' && seg[1]) {
         const host = seg[1]; if (!RELAY.includes(host)) return json({ error: 'host-not-allowed' }, 403, H);
@@ -128,10 +150,10 @@ export default {
           let nj; try { nj = JSON.parse(t) } catch (e) { return json({ error: 'bad-json' }, 400, H) }
           // optimistic concurrency: the client says which version it merged on top of (X-If-T); refuse if someone saved meanwhile
           const ift = req.headers.get('X-If-T');
-          if (ift !== null) { const cur = await dGet(env, k).catch(() => null); let ct = 0; try { ct = cur ? (JSON.parse(cur).t || 0) : 0 } catch (e) { } if (String(ct) !== String(+ift || 0)) return json({ error: 'conflict', t: ct }, 409, H); }
+          if (ift !== null) { const cur = await dGet(env, k); let ct = 0; try { ct = cur ? docRevision(JSON.parse(cur)) : 0 } catch (e) { } if (String(ct) !== String(+ift || 0)) return json({ error: 'conflict', t: ct }, 409, H); }
           // 1.7.0 guard: project data can never be replaced by an empty or broken copy (incident 2026-12-08: an early save wrote an empty project list and delays list)
           if (/(^|-)(index\.json|delays\.json|pinfo\.json|p-\d{3,6}\.json)$/.test(k)) {
-            const cur = await dGet(env, k).catch(() => null); let cj = null; try { cj = cur ? JSON.parse(cur) : null } catch (e) { }
+            const cur = await dGet(env, k); let cj = null; try { cj = cur ? JSON.parse(cur) : null } catch (e) { }
             const n = (x, f) => (x && Array.isArray(x[f])) ? x[f].length : 0, rows = x => (x && x.rows && typeof x.rows === 'object') ? Object.keys(x.rows).length : 0;
             let bad = '';
             if (/index\.json$/.test(k) && n(cj, 'files') > 0 && n(nj, 'files') === 0 && nj.why !== 'delete') bad = 'empty project list over ' + n(cj, 'files') + ' projects';
@@ -139,7 +161,7 @@ export default {
             else if (/pinfo\.json$/.test(k) && rows(cj) > 0 && rows(nj) === 0) bad = 'empty project information over ' + rows(cj) + ' projects';
             else if (/p-\d{3,6}\.json$/.test(k) && n(cj, 't') > 0 && n(nj, 't') === 0) bad = 'schedule with no activities over ' + n(cj, 't') + ' activities';
             if (bad) return json({ error: 'refused', detail: 'refused: ' + bad }, 409, H);
-            if (cur && env.DB && cur.length <= D1MAX) await env.DB.prepare('INSERT INTO docs (k,v,t,ts,by) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(k) DO UPDATE SET v=?2,t=?3,ts=?4,by=?5').bind('bak.' + k, cur, 0, Date.now(), 'backup').run().catch(() => null);   // previous copy, one step back
+            if (cur && env.DB && fitsDB(cur)) await env.DB.prepare('INSERT INTO docs (k,v,t,ts,by) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(k) DO UPDATE SET v=?2,t=?3,ts=?4,by=?5').bind('bak.' + k, cur, 0, Date.now(), 'backup').run().catch(() => null);   // previous copy, one step back
           }
           await dPut(env, k, t, (req.headers.get('X-By') || '').slice(0, 40)); return json({ ok: true, t: Date.now() }, 200, H);
         }

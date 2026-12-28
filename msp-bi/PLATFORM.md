@@ -190,3 +190,11 @@ Run node msp-bi/tests/project-registration.cjs, node msp-bi/tests/project-status
 ## Schedule upload confirmation (4.3.1)
 
 Retain transfer progress independently of indexed schedule verification. Retry only the selected schedule; preserve Project data and the existing Upload layout. Run node msp-bi/tests/project-flow.cjs, node msp-bi/tests/project-registration.cjs, node msp-bi/tests/project-status.cjs and node tools/test-schedule-upload-confirmation.js.
+
+## 4.4.0 • Cloud records and Mine
+
+Open Intelligence → Mine with a signed-in account. Keep a separate passphrase of at least 12 characters. It unlocks the encrypted notebook on each page load and cannot be recovered. The notebook links the selected project and recognized names or codes. Times display in Tehran time. Legacy browser notes remain untouched because their account ownership is unknown.
+
+Cloud records require a server read and write confirmation. Schedule writes require the updated vertex-cloud Worker. Open the dashboard with write access to reconcile newer inbox files and verify their dates. AI routes respect cooldowns and provider availability. Manual notes work independently of AI.
+
+Run each Node test in msp-bi/tests before publishing.

@@ -11,14 +11,24 @@
   var TTL = 20 * 60000, D = 864e5, busy = {}, MODE = 'ai';
   function E(x) { return window.VXB ? VXB.esc(x == null ? '' : x) : String(x == null ? '' : x) }
   function tc() { try { return (JSON.parse(localStorage.getItem('vxSess') || '{}') || {}).tc || '' } catch (e) { return '' } }
-  function key(code) { return 'vxAis:' + tc() + ':' + code }
-  var KEEP = 10, VIEW = {}, CL = {};
-  function hist(code) { try { var h = JSON.parse(localStorage.getItem(key(code)) || '[]'); return Array.isArray(h) ? h : (h ? [h] : []) } catch (e) { return [] } }
-  function load(code) { var h = hist(code), i = VIEW[code]; return h.length ? h[i != null && h[i] ? i : h.length - 1] : null }
-  function store(code, o) { var h = hist(code); h.push(o); h = h.slice(-KEEP); try { localStorage.setItem(key(code), JSON.stringify(h)) } catch (e) { } VIEW[code] = null; push(code, h) }
-  /* versions are shared with the subscription: cloud doc msp-ais {code: [versions]} */
-  function push(code, h) { var C = window.VX_CLOUD; if (!C || !C.putDoc) return; C.getDoc('msp-ais').catch(function () { return null }).then(function (d) { d = d && d.p ? d : { t: 0, p: {} }; var mine = {}; (d.p[code] || []).concat(h).forEach(function (v) { mine[v.t] = v }); d.p[code] = Object.keys(mine).map(Number).sort().slice(-KEEP).map(function (t) { return mine[t] }); var b = d.t; d.t = Date.now(); return C.putDoc('msp-ais', d, b || undefined) }).catch(function () { }) }
-  function pull(code) { var C = window.VX_CLOUD; if (!C || !C.getDoc || CL[code]) return; CL[code] = 1; C.getDoc('msp-ais').then(function (d) { var r = d && d.p && d.p[code]; if (!r || !r.length) return; var m = {}; hist(code).concat(r).forEach(function (v) { m[v.t] = v }); var h = Object.keys(m).map(Number).sort().slice(-KEEP).map(function (t) { return m[t] }); try { localStorage.setItem(key(code), JSON.stringify(h)) } catch (e) { } paint() }).catch(function () { }) }
+  var KEEP=10,VIEW={},CL={},historyByCode={},temporary={},checked={};
+  function hist(code){return historyByCode[code]||[]}
+  function load(code){var h=hist(code),i=VIEW[code];return i!=null&&h[i]?h[i]:temporary[code]||h[h.length-1]}
+  async function store(code,o,scope){
+    const saved=await VXRecords.change('msp-ais',d=>{
+      d=d||{p:{}};
+      if(!d.p)throw Error('Invalid screen data');
+      d.p[code]=(d.p[code]||[]).concat(o).slice(-KEEP);
+      return d
+    },scope);
+    historyByCode[code]=saved.p[code];delete temporary[code];VIEW[code]=null
+  }
+  function pull(code){
+    if(!CL[code])CL[code]=VXRecords.read('msp-ais').then(d=>{
+      historyByCode[code]=d?.p?.[code]||[];paint()
+    }).catch(()=>{delete CL[code];throw Error('Cannot read screen history')});
+    return CL[code]
+  }
   /* a design is redone when the project's data changes (new command, new record, new schedule) — not on a timer */
   /* VX-143 a new design only when NEW INFORMATION arrives for the project — a new schedule file, new site records,
      new delay requests, new conversations / AI questions and answers about it, newly confirmed answers or a new AI
@@ -105,7 +115,14 @@
   function pack(P) { var row = [], sum = 0, out = []; var fl = function () { if (row.length && sum < 6) row[row.length - 1].span = +row[row.length - 1].span + (6 - sum); out = out.concat(row); row = []; sum = 0 };
     P.forEach(function (p) { var sp = [2, 3, 4, 6].indexOf(+p.span) >= 0 ? +p.span : 3; if (p.type === 'donut' || p.type === 'gauge') sp = Math.max(2, Math.min(sp, 3)); p.span = sp; if (sum + sp > 6) fl(); row.push(p); sum += sp; if (sum === 6) fl() }); fl();
     var cap = { list: 6, timeline: 6, bars: 8, kpis: 6, checklist: 8, donut: 5 }; out.forEach(function (p) { if (p.items && cap[p.type]) p.items = p.items.slice(0, cap[p.type]); if (p.steps) p.steps = p.steps.slice(0, 5); if (p.points) p.points = p.points.slice(-12) }); return out }
-  function askSave(a, ans) { var C = window.VX_CLOUD; KN.ask.q = KN.ask.q || {}; KN.ask.q[a.id] = a; if (!C || !C.putDoc) return; var tries = 0; (function go() { C.getDoc('msp-ask').catch(function () { return null }).then(function (d) { d = d && d.q ? d : { t: 0, q: {} }; var cur = d.q[a.id] || a; if (ans) { cur.ans = cur.ans || {}; cur.ans[ans[0]] = ans[1] } d.q[a.id] = cur; KN.ask = d; return C.putDoc('msp-ask', { t: Date.now(), q: d.q, tpl: d.tpl || {} }, d.t || 0) }).catch(function (e) { if (e && e.conflict && ++tries < 3) go() }).then(function () { paint() }) })() }
+  function askSave(a,ans){
+    KN.ask.q[a.id]=a;
+    return VXRecords.change('msp-ask',d=>{
+      d=d||{q:{}};const cur=d.q[a.id]||a;
+      if(ans){cur.ans=cur.ans||{};cur.ans[ans[0]]=ans[1]}
+      d.q[a.id]=cur;return d
+    }).then(d=>{KN.ask=d}).catch(()=>{if(window.VXB)VXB.toast('AI answer not confirmed on server.')})
+  }
   function tone(t) { return { good: 'var(--ais-good)', watch: 'var(--ais-watch)', risk: 'var(--ais-risk)' }[t] || 'var(--ais-ink)' }
   function panel(p) {
     var sp = [2, 3, 4, 5, 6].indexOf(+p.span) >= 0 ? +p.span : 3, h = '<section class="aisp t-' + E(p.type) + '" style="grid-column:span ' + sp + ';--t:' + tone(p.tone) + '">' + (p.title ? '<h3>' + E(p.title) + '</h3>' : '');
@@ -151,42 +168,65 @@
   }
   function vers(x) { var code = String(x.uid), h = hist(code); if (h.length < 2) return ''; var i = VIEW[code] != null ? VIEW[code] : h.length - 1;
     return '<span class="aisv" role="group" aria-label="Versions"><button type="button" class="btn sm" data-aisv="-1"' + (i <= 0 ? ' disabled' : '') + ' aria-label="Older version">‹</button><span>Version ' + (i + 1) + ' of ' + h.length + (i === h.length - 1 ? ' · latest' : ' · ' + new Date(h[i].t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</span><button type="button" class="btn sm" data-aisv="1"' + (i >= h.length - 1 ? ' disabled' : '') + ' aria-label="Newer version">›</button></span>' }
-  function gen(x, force) {
-    var code = String(x.uid); if (busy[code]) return; if (!KN.ready) return; var snap = snapshot(x), sg = sig(dataSig(x, snap)), h = hist(code), c = h[h.length - 1]; if (c && !force && c.sig === sg) return; var noAI = false; try { noAI = localStorage.getItem('vxAisNoAI') === '1' } catch (e) { } /* test switch: design locally, no AI call */
-    if (noAI || !(window.VXAI && VXAI.ask && VXAI.ready && VXAI.ready())) { var L = local(snap); L.t = Date.now(); L.sig = sg; store(code, L); paint(); return }
-    busy[code] = 1; paint();
-    VXAI.ask('Design the screen for this project now. DATA:\n' + JSON.stringify(snap), SYS, { raw: true, max: 2200, task: 'design' }).then(function (t) { var o = parse(t); o.t = Date.now(); o.sig = sg; store(code, o) }).catch(function () { var L = local(snap); L.t = Date.now(); L.sig = sg; L.note = 'AI did not answer'; store(code, L) }).then(function () { busy[code] = 0; paint() });
+  async function gen(x,force){
+    const code=String(x.uid);
+    if(busy[code])return;
+    busy[code]=1;
+    let sg,snap,changed=false;
+    try {
+      const owner=VXRecords.scope();
+      await Promise.all([pull(code),know(),window.VXAI?.configured]);
+      if(owner!==VXRecords.scope())return;
+      snap=snapshot(x);sg=sig(dataSig(x,snap));
+      const online=!!window.VXAI?.ready?.() && localStorage.getItem('vxAisNoAI')!=='1';
+      const last=hist(code).slice(-1)[0], token=sg+'|'+online;
+      if(!force&&(checked[code]===token||last&&!last.local&&last.sig===sg))return;
+      checked[code]=token;changed=true;
+      if(!online)throw Error('unavailable');
+      const t=await VXAI.ask('Design the screen for this project now. DATA:\n'+JSON.stringify(snap),SYS,{raw:true,max:2200,task:'design'});
+      const o=parse(t);o.t=Date.now();o.sig=sg;
+      try{await store(code,o,owner)}
+      catch(e){if(owner===VXRecords.scope()){o.note='Server save not confirmed. Retry.';temporary[code]=o}}
+    }catch(e){
+      if(snap){
+        const o=local(snap);o.t=Date.now();o.sig=sg;o.local=true;
+        o.note='Data preview only. Retry AI when available.';temporary[code]=o;changed=true
+      }else if(!temporary[code]){
+        temporary[code]=Object.assign(local(snapshot(x)),{local:true,note:'Server unavailable. Retry to load history.'});changed=true
+      }
+    }finally{busy[code]=0;if(changed)paint()}
   }
+  window.addEventListener('vxai-configured',paint);
   function paint() { var b = document.getElementById('schedBody'); try { if (b && (b.querySelector('#aisr') || VXB.mode() === 'work')) b.innerHTML = ui() } catch (e) { } try { if (window.VX_MOBILE && window.__vxMobRender && document.querySelector('#mobBody .aism')) __vxMobRender() } catch (e) { } }
   function ui() {
     var x = proj() || { uid: 'all', n: 'All projects', all: 1 };
     if (MODE === 'data') return '<div style="margin-bottom:10px"><button type="button" class="btn sm" data-aisback="1">‹ AI screen</button></div>' + (window.VXWB ? VXWB.ui() : '');
-    var code = String(x.uid), c = load(code); pull(code); know().then(function () { gen(x) });
+    var code = String(x.uid), c = load(code); gen(x);
     if (!c) return CSS + '<div id="aisr"><div class="aish"><div><small>' + E(x.n) + '</small><h2><span class="mood" style="--ais-acc:#888"></span>The AI is designing this project\'s screen…</h2></div></div><div class="aisload"><i></i><i></i><i></i><i style="grid-column:span 3"></i><i style="grid-column:span 3"></i></div></div>';
     return CSS + '<div id="aisr">' + view(x, c, busy[code] ? 'redesigning…' : (c.note || '')) + '</div>';
   }
   document.addEventListener('click', function (e) { var q = e.target.closest && e.target.closest('[data-aska]'); if (!q) return; var a = (KN.ask.q || {})[q.dataset.aska]; if (a) { a.ans = a.ans || {}; a.ans[me()] = q.dataset.o; askSave(a, [me(), q.dataset.o]); paint() } });
   document.addEventListener('keydown', function (e) { var t = e.target; if (e.key !== 'Enter' || !t.dataset || !t.dataset.askt || !t.value.trim()) return; var a = (KN.ask.q || {})[t.dataset.askt]; if (!a) return; var v = t.value.trim().slice(0, 120); if (a.o.indexOf(v) < 0) a.o.push(v); a.ans = a.ans || {}; a.ans[me()] = v; askSave(a, [me(), v]); paint() });
   document.addEventListener('click', function (e) {
-    var v = e.target.closest && e.target.closest('[data-aisv]'); if (v) { var x0 = proj(); if (!x0) return; var c0 = String(x0.uid), h0 = hist(c0), i0 = VIEW[c0] != null ? VIEW[c0] : h0.length - 1; VIEW[c0] = Math.max(0, Math.min(h0.length - 1, i0 + (+v.dataset.aisv))); if (VIEW[c0] === h0.length - 1) VIEW[c0] = null; paint(); return }
+    var v = e.target.closest && e.target.closest('[data-aisv]'); if (v) { var x0 = proj() || {uid:'all'}; var c0 = String(x0.uid), h0 = hist(c0), i0 = VIEW[c0] != null ? VIEW[c0] : h0.length - 1; VIEW[c0] = Math.max(0, Math.min(h0.length - 1, i0 + (+v.dataset.aisv))); if (VIEW[c0] === h0.length - 1) VIEW[c0] = null; paint(); return }
     var b = e.target.closest && e.target.closest('[data-aisre],[data-aisdata],[data-aisback]'); if (!b) return;
-    if (b.dataset.aisre) { var x = proj(); if (x) gen(x, true) } else { MODE = b.dataset.aisdata ? 'data' : 'ai'; paint() }
+    if (b.dataset.aisre) { var x = proj() || {uid:'all',n:'All projects',all:1}; delete CL[String(x.uid)];gen(x,true) } else { MODE = b.dataset.aisdata ? 'data' : 'ai'; paint() }
   });
   document.addEventListener('submit', function (e) {
-    var f = e.target; if (!f.matches || !f.matches('[data-aisask]')) return; e.preventDefault(); var q = f.q.value.trim(), x = proj(), out = document.getElementById('aisAns'); if (!q || !x) return;
+    var f = e.target; if (!f.matches || !f.matches('[data-aisask]')) return; e.preventDefault(); var q = f.q.value.trim(), x = proj() || {uid:'all',n:'All projects',all:1}, out = document.getElementById('aisAns'); if (!q || !x) return;
     if (!(window.VXAI && VXAI.ask)) { out.textContent = 'The AI is not available.'; return } out.textContent = '…'; f.q.value = '';
     var sys = 'Project ' + x.uid + ' (' + x.n + ') is selected; use it when the user names no project. Answer in one or two short sentences in the user\'s language.' + (window.VXAI_ACT ? VXAI_ACT.prompt(q + ' ' + x.n) : '');
     VXAI.ask(q, sys, { raw: true, max: 600 }).then(function (t) {
       var re = /```\s*action\s*([\s\S]*?)```/gi, m, acts = []; while ((m = re.exec(t))) { try { acts.push(JSON.parse(m[1].trim())) } catch (er) { } }
       out.textContent = t.replace(re, '').trim();
-      return Promise.all(acts.map(function (a) { return VXAI_ACT.run(a).then(function (r) { return r }, function (er) { return '✕ ' + er.message }) })).then(function (R) { if (R.length) { out.textContent += ' ' + R.join(' · '); gen(x, true) } })
-    }).catch(function (er) { out.textContent = 'The AI did not answer: ' + (er && er.message || er) })
+      return Promise.all(acts.map(function (a) { return VXAI_ACT.run(a).then(function (r) { return r }, function (er) { return '✕ ' + er.message }) })).then(function (R) { if (R.length) { out.textContent = R.join(' · ') } })
+    }).catch(function (er) { if(!f.q.value)f.q.value=q;out.textContent='AI unavailable. Check service quota and retry.' })
   });
   document.addEventListener('vx:work', function () { try { if (VXB.mode() === 'work' && MODE === 'ai') { var x = proj(); if (x) gen(x) } } catch (e) { } });
   /* phone home: the same AI-designed panels as compact smart tiles for one project (latest version); designs it if missing */
   function xOf(code) { try { return (window.VX_PD && VX_PD.list() || []).filter(function (p) { return String(p.uid) === String(code) })[0] || null } catch (e) { return null } }
   function phone(code) {
-    var x = xOf(code); if (!x) return ''; var c = load(String(code)); pull(String(code)); setTimeout(function () { gen(x) }, 0);
+    var x = xOf(code); if (!x) return ''; var c = load(String(code)); setTimeout(function () { gen(x) }, 0);
     if (!c) return CSS + '<div id="aisr" class="aism"><div class="aisload"><i></i><i></i><i style="grid-column:span 6"></i></div></div>';
     var acc = /^#[0-9a-f]{6}$/i.test(c.accent || '') ? c.accent : '#5b5bd6';
     return CSS + '<div id="aisr" class="aism"><p class="aismh"><span class="mood"></span>' + E(c.headline) + '</p><div class="aisg" style="--ais-acc:' + acc + '">' + pack(c.panels.slice(0, 8)).map(panel).join('') + '</div></div>';

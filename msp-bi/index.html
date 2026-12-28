@@ -2739,7 +2739,7 @@ applyDS();
 var FILES=[],fSel=0,DLP=null,HIST={};
 window.__vxUploadedProjects=function(){if(typeof GH_ON!=='undefined'&&GH_ON||!PINFO||!ARCH)return [];return activeFiles().map(function(P){function dt(v){return v&&Number.isFinite(+v)?new Date(+v).toISOString().slice(0,10):null}return {id:'upload-'+P.code,name:PINFO.rows[P.code].name||P.file,source:'Excel schedule',snapshot:{Name:PINFO.rows[P.code].name,Tasks:P.tasks.map(function(t){return {Wbs:t.w,Name:t.n,Summary:!!t.sum,Start:dt(t.s),Finish:dt(t.f),BaselineStart:dt(t.bs),BaselineFinish:dt(t.bf),PercentComplete:t.p,Critical:t.crit,Cost:t.co,BaselineCost:t.bc,ActualCost:t.ac,BCWP:t.bp,BCWS:t.bw,ACWP:t.ac,SPI:t.sp,CPI:t.cp}})}}})};
 
-var COLMAP={wbs:['wbs','کد wbs','کد'],n:['name','task name','نام','Activity name','عنوان'],sum:['summary','خلاصه'],s:['start','شروع','تاریخ شروع'],f:['finish','end','پایان','تاریخ پایان'],bs:['baseline start','Baseline start'],bf:['baseline finish','Baseline finish'],p:['% complete','percent complete','درصد پیشرفت','% تکمیل'],wt:['weight factor','وزن','weight'],crit:['critical','بحرانی'],lv:['outline level'],res:['resource names','منابع'],pred:['predecessors','پیشنیاز'],du:['duration','مدت','مدت زمان'],stat:['status'],sl:['total slack'],cost:['cost'],bcost:['baseline cost'],acwp:['acwp'],bcwp:['bcwp'],bcws:['bcws'],eac:['eac'],wplan:['weight plan'],wact:['weight act'],spi:['spi'],cpi:['cpi']};function sd(v){if(v==null)return null;var m=String(v).match(/-?[\d.]+/);return m?parseFloat(m[0]):null}
+var COLMAP={wbs:['wbs','کد wbs','کد'],n:['name','task name','نام','activity name','نام فعالیت','عنوان فعالیت','عنوان'],sum:['summary','خلاصه'],s:['start','شروع','تاریخ شروع'],f:['finish','end','پایان','تاریخ پایان'],bs:['baseline start','Baseline start'],bf:['baseline finish','Baseline finish'],p:['% complete','percent complete','درصد پیشرفت','% تکمیل'],wt:['weight factor','وزن','weight'],crit:['critical','بحرانی'],lv:['outline level'],res:['resource names','منابع'],pred:['predecessors','پیشنیاز'],du:['duration','مدت','مدت زمان'],stat:['status'],sl:['total slack'],cost:['cost'],bcost:['baseline cost'],acwp:['acwp'],bcwp:['bcwp'],bcws:['bcws'],eac:['eac'],wplan:['weight plan'],wact:['weight act'],spi:['spi'],cpi:['cpi']};function sd(v){if(v==null)return null;var m=String(v).match(/-?[\d.]+/);return m?parseFloat(m[0]):null}
 /* VX-167 calendar per subscription: one switch here (Gregorian → no conversion) */function g2j(gy,gm,gd){if(window.VX_CAL==='greg')return [gy,gm,gd];return g2j0(gy,gm,gd)}function g2j0(gy,gm,gd){var gdm=[0,31,59,90,120,151,181,212,243,273,304,334],gy2=gm>2?gy+1:gy,days=355666+365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)+gd+gdm[gm-1],jy=-1595+33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}var jm=days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30),jd=1+(days<186?days%31:(days-186)%30);return[jy,jm,jd]}
 function jdn(t){var d=new Date(t),j=g2j(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());return fa(j[0])+'/'+fa(('0'+j[1]).slice(-2))+'/'+fa(('0'+j[2]).slice(-2))}
 function jdt(t){var d=new Date(t),j=g2j(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());return fa(j[2])+' '+MN[j[1]-1]+' '+fa(j[0])}
@@ -2751,7 +2751,7 @@ async function unzip(buf){var b=new Uint8Array(buf),n=b.length,e=-1;for(var i=n-
  for(var k=0;k<cnt;k++){if(u32(b,p)!==0x02014b50)break;var meth=u16(b,p+10),csz=u32(b,p+20),nl=u16(b,p+28),el=u16(b,p+30),cl=u16(b,p+32),lo=u32(b,p+42),name=new TextDecoder().decode(b.subarray(p+46,p+46+nl));F[name]={meth:meth,csz:csz,lo:lo};p+=46+nl+el+cl}
  return {read:async function(name){var f=F[name];if(!f)return null;var lh=f.lo,ds=lh+30+u16(b,lh+26)+u16(b,lh+28),data=b.subarray(ds,ds+f.csz);if(f.meth===0)return new TextDecoder().decode(data);var d=new DecompressionStream('deflate-raw'),w=d.writable.getWriter();w.write(data);w.close();return new TextDecoder().decode(await new Response(d.readable).arrayBuffer())}}}
 function colIdx(r){var m=r.match(/^[A-Z]+/)[0],n=0;for(var i=0;i<m.length;i++)n=n*26+m.charCodeAt(i)-64;return n-1}
-function parseSheet(doc,ss){var rows=[];var R=doc.getElementsByTagNameNS('*','row');for(var i=0;i<R.length;i++){var arr=[],C=R[i].getElementsByTagNameNS('*','c');for(var j=0;j<C.length;j++){var c=C[j],t=c.getAttribute('t'),v=c.getElementsByTagNameNS('*','v')[0],val=null;if(t==='inlineStr'){var T=c.getElementsByTagNameNS('*','t');val='';for(var q=0;q<T.length;q++)val+=T[q].textContent}else if(v){var tx=v.textContent;if(t==='s')val=ss[+tx];else if(t==='str'||t==='e')val=tx;else if(t==='b')val=tx==='1';else val=parseFloat(tx)}arr[colIdx(c.getAttribute('r'))]=val}rows.push(arr)}return rows}
+function parseSheet(doc,ss){var rows=[];var R=doc.getElementsByTagNameNS('*','row');for(var i=0;i<R.length;i++){var arr=[],C=R[i].getElementsByTagNameNS('*','c');for(var j=0;j<C.length;j++){var c=C[j],t=c.getAttribute('t'),v=c.getElementsByTagNameNS('*','v')[0],val=null;if(t==='inlineStr'){var T=c.getElementsByTagNameNS('*','t');val='';for(var q=0;q<T.length;q++)val+=T[q].textContent}else if(v){var tx=v.textContent;if(t==='s')val=ss[+tx];else if(t==='str'||t==='e'||t==='d')val=tx;else if(t==='b')val=tx==='1';else val=parseFloat(tx)}arr[colIdx(c.getAttribute('r'))]=val}rows.push(arr)}return rows}
 async function readXlsx(buf){var z=await unzip(buf),P=new DOMParser(),wd=P.parseFromString(await z.read('xl/workbook.xml'),'text/xml'),rd=P.parseFromString(await z.read('xl/_rels/workbook.xml.rels'),'text/xml'),rm={};
  [].slice.call(rd.getElementsByTagNameNS('*','Relationship')).forEach(function(r){rm[r.getAttribute('Id')]=r.getAttribute('Target')});
  var ss=[],sx=await z.read('xl/sharedStrings.xml');if(sx){var sd=P.parseFromString(sx,'text/xml'),SI=sd.getElementsByTagNameNS('*','si');for(var i=0;i<SI.length;i++){var T=SI[i].getElementsByTagNameNS('*','t'),t='';for(var j=0;j<T.length;j++)t+=T[j].textContent;ss.push(t)}}
@@ -2760,15 +2760,19 @@ function parseCsv(tx){var first=tx.split('\n')[0],d=(first.split('\t').length>fi
 function xd(v){if(v==null||v==='NA'||v==='')return null;if(typeof v==='number')return v>20000&&v<80000?Date.UTC(1899,11,30)+Math.floor(v)*864e5:null;var m=String(v).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null}
 function nm(v){if(typeof v==='number')return v;var n=parseFloat(String(v==null?'':v).replace('%','').replace(/[^\d.\-]/g,''));return isNaN(n)?0:n}
 function yes(v){return v===true||/^(yes|true|1|بله)$/i.test(String(v==null?'':v).trim())}
-function normRows(rows){var H0=function(r){return (r||[]).map(function(x){return String(x==null?'':x).trim().toLowerCase()})},hi=-1;
+function normRows(rows,manual){var H0=function(r){return (r||[]).map(function(x){return String(x==null?'':x).trim().toLowerCase()})},hi=-1;
  var VS=window.VXSTRUCT,SM=null,has=function(r,k){return r.some(function(h){return COLMAP[k].indexOf(h)>=0})||(VS&&VS.fuzzy(r,k)>=0)};
- for(var i=0;i<Math.min(rows.length,20)&&hi<0;i++){var r=H0(rows[i]);if(VS&&(SM=VS.saved(r))){hi=i;break}if(has(r,'n')&&has(r,'s')&&has(r,'f'))hi=i}
+ if(manual){hi=manual.hi;SM=manual}
+ for(var i=0;i<Math.min(rows.length,100)&&hi<0;i++){var r=H0(rows[i]);if(VS&&(SM=VS.saved(r))){hi=i;break}if(has(r,'n')&&has(r,'s')&&has(r,'f'))hi=i}
  if(hi<0){var ce=new Error('columns «Name», «Start» and «Finish» not found');ce.code='cols';ce.rows=rows;throw ce}
  var H=H0(rows[hi]),ix={};if(SM){Object.keys(SM).forEach(function(k){if(k!=='hi')ix[k]=SM[k]})}else{Object.keys(COLMAP).forEach(function(k){for(var j=0;j<COLMAP[k].length;j++){var p=H.indexOf(COLMAP[k][j]);if(p>=0){ix[k]=p;break}}});if(VS)['wbs','n','s','f','bs','bf','p','wt','du','lv','res','pred','sum','crit'].forEach(function(k){if(ix[k]==null){var q=VS.fuzzy(H,k);if(q>=0&&Object.keys(ix).every(function(z){return ix[z]!==q}))ix[k]=q}})}
+ if(ix.n==null||ix.s==null||ix.f==null||new Set([ix.n,ix.s,ix.f]).size!==3){
+  var invalid=Error('Select three distinct columns for activity name, start and finish.');invalid.code='cols';invalid.rows=rows;throw invalid
+ }
  var T=[],g=function(r,k){return ix[k]!=null?r[ix[k]]:null};
  for(var a=hi+1;a<rows.length;a++){var r2=rows[a];if(!r2||g(r2,'n')==null||String(g(r2,'n')).trim()==='')continue;var w=g(r2,'wbs')!=null?String(g(r2,'wbs')).trim():'';T.push({w:w,n:String(g(r2,'n')).trim(),sum:yes(g(r2,'sum')),s:xd(g(r2,'s')),f:xd(g(r2,'f')),bs:xd(g(r2,'bs')),bf:xd(g(r2,'bf')),p:nm(g(r2,'p')),wt:nm(g(r2,'wt')),crit:yes(g(r2,'crit')),res:String(g(r2,'res')==null?'':g(r2,'res')).trim(),lv:ix.lv!=null?nm(g(r2,'lv')):null,st:g(r2,'stat')==null?'':String(g(r2,'stat')).trim(),sl:sd(g(r2,'sl')),du:sd(g(r2,'du')),co:nm(g(r2,'cost')),bc:nm(g(r2,'bcost')),ac:nm(g(r2,'acwp')),bp:nm(g(r2,'bcwp')),bw:nm(g(r2,'bcws')),ea:nm(g(r2,'eac')),wp:g(r2,'wplan')==null?null:nm(g(r2,'wplan')),wa:g(r2,'wact')==null?null:nm(g(r2,'wact')),sp:g(r2,'spi')==null?null:nm(g(r2,'spi')),cp:g(r2,'cpi')==null?null:nm(g(r2,'cpi'))})}
  var mx=0,frac=false;T.forEach(function(t){if(t.p>mx)mx=t.p;if(t.p>0&&t.p<1)frac=true});if(mx<=1&&frac)T.forEach(function(t){t.p*=100});
- if(!T.some(function(t){return t.s&&t.f}))throw new Error('The start and end dates were not read');return T}
+ if(!T.length)throw Error('Column headers found but no activities. Export the task rows from MS Project.');if(!T.some(function(t){return t.s&&t.f}))throw new Error('No readable Start and Finish dates. Use Excel dates or YYYY-MM-DD.');return T}
 function readMspXml(tx){var d=new DOMParser().parseFromString(tx,'text/xml'),T=[],K=d.getElementsByTagName('Task');for(var i=0;i<K.length;i++){var e=K[i],g=function(n){var x=null;for(var c=e.firstChild;c;c=c.nextSibling)if(c.nodeName===n){x=c.textContent;break}return x},nmv=g('Name');if(!nmv)continue;var bse=null,bsn=1e9;for(var bc=e.firstChild;bc;bc=bc.nextSibling)if(bc.nodeName==='Baseline'){var bn=bc.getElementsByTagName('Number')[0],nn=bn?+bn.textContent:0;if(bc.getElementsByTagName('Start')[0]&&nn<bsn){bse=bc;bsn=nn}}var gb=function(n){var z=bse&&bse.getElementsByTagName(n)[0];return z?z.textContent:null};T.push({w:g('WBS')||'',n:nmv.trim(),sum:g('Summary')==='1',s:xd(g('Start')),f:xd(g('Finish')),bs:xd(gb('Start')),bf:xd(gb('Finish')),p:nm(g('PercentComplete')),wt:0,crit:g('Critical')==='1',res:'',lv:nm(g('OutlineLevel'))})}if(!T.length)throw new Error('A task in the file XML was not');return T}
 function mkProj(file,T){var T0=T.filter(function(t){return t.s&&t.f});T0.forEach(function(t){t.d=t.w?t.w.split('.').length-1:(t.lv!=null?t.lv-1:0)});
  var mnD=T0.length?Math.min.apply(null,T0.map(function(t){return t.d})):0,topL=T0.filter(function(t){return t.d===mnD}),root=T0.filter(function(t){return t.w==='0'||t.d<0})[0]||(topL.length===1&&topL[0].sum?topL[0]:null),leaves=T0.filter(function(t){return !t.sum}),ws=0;leaves.forEach(function(t){if(t.wt>0)ws+=t.wt});
@@ -3536,6 +3540,39 @@ function dcState(p){
 function dcExpected(p){if(META.snaps&&META.src==='local'){var L=META.snaps.filter(function(s){return String(s.uid)===p.code});if(L.length){var have={};p.H.forEach(function(h){have[Math.round(h.d/DD)]=1});return {n:L.length,miss:L.filter(function(s){return !have[Math.round(s.date/DD)]}).map(function(s){return s.file})}}}return {n:p.exp||0,miss:p.miss||[]}}
 function xlD(v){return typeof v==='number'?Math.round((v-25569)*864e5):(v?new Date(v).getTime():null)}
 function lowRow(r){return (r||[]).map(function(x){return String(x==null?'':x).trim().toLowerCase()})}
+async function scheduleWorkbook(sheets,file,prog){
+ var candidate=null,problem=null;
+ for(var sheet of sheets){
+  var rows=sheet.rows||[];
+  if(!rows.length)continue;
+  try{return normRows(rows)}catch(e){
+   if(e.code!=='cols'){problem=e;continue}
+  }
+  // Prefer a table with labels and populated data, never a blank trailing sheet.
+  var last=-1;
+  for(var i=rows.length-1;i>=0;i--){
+   if((rows[i]||[]).filter(function(x){return x!=null&&String(x).trim()}).length>=3){last=i;break}
+  }
+  for(var h=0;h<Math.min(100,last);h++){
+   var labels=(rows[h]||[]).filter(function(v){return typeof v==='string'&&v.trim()&&isNaN(+v)});
+   if(labels.length<3)continue;
+   var score=Math.min(25,labels.length)+Math.min(20,last-h);
+   if(window.VXSTRUCT)for(var key of ['n','s','f'])if(VXSTRUCT.fuzzy(labels,key)>=0)score+=30;
+   if(!candidate||score>candidate.score)candidate={score:score,rows:rows,hi:h,name:sheet.name}
+  }
+ }
+ if(problem)throw problem;
+ if(!candidate)throw Error('No schedule table found. Export the task list with Activity name, Start and Finish, then select the saved Excel file.');
+ if(!window.VXSTRUCT)throw Error('Activity name, Start and Finish columns are required.');
+ if(prog)prog.hidden=true;
+ try{
+  var map=await VXSTRUCT.mapColumns(candidate.rows,file,candidate.hi,candidate.name);
+  if(!map)throw Error('Column selection cancelled. Nothing uploaded.');
+  var tasks=normRows(candidate.rows,map);
+  if(VXSTRUCT.remember)VXSTRUCT.remember(candidate.rows[map.hi],map);
+  return tasks
+ }finally{if(prog)prog.hidden=false}
+}
 // Compare the exact serialized upload, independently of other projects and live UI changes.
 async function verifyUpload(receipt,tenant){
  var result={},names=Object.keys(receipt);
@@ -3578,8 +3615,8 @@ async function processImports(list,accept,selection,fromSrv){if(window.VX_RO){tr
     var h0=lowRow((sh[0]&&sh[0].rows[0])||[]);
     if((!h0.includes('start')&&!h0.includes('finish')&&pinfoParse(sh))||h0.includes('snapshotdate')||(h0.includes('projectuid')&&h0.includes('isactive')))
      throw Error('Project identities belong in Project data. Select a schedule workbook.');
-    var err=null;for(var k=0;k<sh.length&&!T;k++){try{T=normRows(sh[k].rows)}catch(e){err=e}}if(!T&&err&&err.code==='cols'&&window.VXSTRUCT){if(prog)prog.hidden=true;var cm=await VXSTRUCT.mapColumns(err.rows,f.name);if(prog)prog.hidden=false;if(cm)T=normRows(err.rows)}if(!T)throw err||new Error('Version sheet not found')}
-   else if(ext==='csv'||ext==='tsv'||ext==='txt'){var CR=parseCsv(await f.text());try{T=normRows(CR)}catch(e){if(e.code==='cols'&&window.VXSTRUCT&&await VXSTRUCT.mapColumns(CR,f.name))T=normRows(CR);else throw e}}else if(ext==='xml')T=readMspXml(await f.text());else throw new Error('The format is not supported');
+    T=await scheduleWorkbook(sh,f.name,prog)}
+   else if(ext==='csv'||ext==='tsv'||ext==='txt'){var CR=parseCsv(await f.text());T=await scheduleWorkbook([{rows:CR}],f.name,prog)}else if(ext==='xml')T=readMspXml(await f.text());else throw new Error('The format is not supported');
    var P=dashMeta(mkProj(f.name,T),f.name);/* VX-202: refuse incomplete or unnamed schedules before anything is saved */if(!/^\d{3,6}$/.test(String(P.code)))throw new Error('the file name must start with the project code, e.g. 1004_2026-12-08.xlsx');if(!P.leaves||!P.leaves.length)throw new Error('no activities found in this file — check that it is the full MS Project export');var code=scheduleTarget(f.name,selection);
    if(String(P.code)!==code)throw Error('Schedule code mismatch.');
    await accept(f,i);accepted=true;
@@ -6453,7 +6490,7 @@ var o0=false;try{o0=localStorage.getItem(K)==='1'}catch(e){}set(o0);t.onclick=fu
  if(/#files|#plugin/.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#home')})();
 </script>
 <script src="ai-plan.js?v=36"></script>
-<script src="understand.js?v=2"></script>
+<script src="understand.js?v=3"></script>
 <script src="pdata.js?v=7"></script>
 <script src="datekind.js?v=4"></script>
 <script>/* VX-051 sortable tables: click any column header of a table.vxsort (number-aware, Persian digits, %, signs) */

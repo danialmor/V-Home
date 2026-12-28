@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-27",
   "ecosystem": {
-    "version": "6.65.2",
+    "version": "6.65.3",
     "changelog": [
+      {
+        "v": "6.65.3",
+        "date": "1405/10/07",
+        "title": "Check schedule worksheets before mapping",
+        "items": [
+          "Recognize activity headers beyond cover rows, skip blank worksheets and explain missing task rows before uploading."
+        ]
+      },
       {
         "v": "6.65.2",
         "date": "1405/10/07",
@@ -1390,9 +1398,17 @@
   },
   "platforms": {
     "project-control": {
-      "version": "4.4.2",
+      "version": "4.4.3",
       "path": "msp-bi/",
       "changelog": [
+        {
+          "v": "4.4.3",
+          "date": "1405/10/07",
+          "title": "Check schedule worksheets before mapping",
+          "items": [
+            "Recognize activity headers beyond cover rows, skip blank worksheets and explain missing task rows before uploading."
+          ]
+        },
         {
           "v": "4.4.2",
           "date": "1405/10/07",

@@ -21,17 +21,19 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Outfit:wght@400;500;600;700&family=Vazirmatn:wght@400;500;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <link rel="stylesheet" href="panel.css">
 <script src="ui/current.js?v=4"></script>
-<style>#nav .tsub{padding-inline-start:30px!important;font-size:13px;opacity:.85}#nav .tsub::before{content:'└ ';opacity:.4}.tpage .dl{display:grid;gap:14px}.tpage [data-close]{display:none}</style><script src="access-bar.js?v=1"></script>
+<style>#nav .tsub{padding-inline-start:30px!important;font-size:13px;opacity:.85}#nav .tsub::before{content:'└ ';opacity:.4}.tpage .dl{display:grid;gap:14px}.tpage [data-close]{display:none}</style><script src="access-bar.js?v=2"></script>
 <style>
-#vxAccessBar:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(155px,auto) 32px;gap:7px;align-items:center;padding:5px 24px;position:sticky;z-index:24;background:var(--card);border-bottom:1px solid var(--line);font-size:12px}
+#vxAccessBar:not([hidden]){display:grid;grid-template-columns:repeat(var(--access-count,2),minmax(0,1fr)) minmax(155px,auto) 32px;gap:7px;align-items:center;padding:5px 24px;position:sticky;z-index:24;background:var(--card);border-bottom:1px solid var(--line);font-size:12px}
 #vxAccessBar select,#vxAccessBar button{min-width:0;width:100%;height:32px;padding:0 7px;border-radius:10px;border:1px solid var(--line);color:inherit;background:var(--card);font:inherit;text-overflow:ellipsis;cursor:pointer}
+ #vxAccessBar[data-scoped]{--access-count:3}
+#vxAccessBar select[hidden]{display:none!important}
 #vxAccessBar select:disabled{opacity:.55;cursor:default}
 #vxAccessBar output{font-weight:500;text-align:center;line-height:1.35}
 #vxAccessBar output:before{display:inline-block;content:'';margin-inline-end:6px;border-radius:50%;width:7px;height:7px;background:var(--muted)}
 #vxAccessBar output[data-state=yes]:before{background:#1baf82}
 #vxAccessBar output[data-state=no]:before{background:#e55555}
 #vxAccessBar button{display:grid;place-items:center}
-@media(max-width:920px){#vxAccessBar:not([hidden]){padding:5px 10px;grid-template-columns:repeat(3,minmax(0,1fr)) 32px;gap:4px}#vxAccessBar button{grid-area:1/4}#vxAccessBar output{grid-column:1/-1}}
+@media(max-width:920px){#vxAccessBar:not([hidden]){padding:5px 10px;grid-template-columns:repeat(var(--access-count,2),minmax(0,1fr)) 32px;gap:4px}#vxAccessBar button{grid-area:1/-2}#vxAccessBar output{grid-column:1/-1}}
 @media(pointer:coarse){#vxAccessBar select,#vxAccessBar button{height:40px}}
 </style></head>
 <body>
@@ -90,7 +92,7 @@
   <section id="vxAccessBar" aria-label="Project access preview" hidden>
    <select aria-label="Subscription" disabled></select>
    <select aria-label="User" disabled></select>
-   <select aria-label="Project" disabled></select>
+   <select aria-label="Project" hidden disabled></select>
    <output aria-live="polite"></output>
    <button type="button" aria-label="Refresh access" title="Refresh access"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg></button>
   </section>

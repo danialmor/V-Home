@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-29",
   "ecosystem": {
-    "version": "6.68.0",
+    "version": "6.68.1",
     "changelog": [
+      {
+        "v": "6.68.1",
+        "date": "1405/10/08",
+        "title": "Role-aware project selector",
+        "items": [
+          "Show all-project access immediately and automatically select the first active assigned project for scoped users."
+        ]
+      },
       {
         "v": "6.68.0",
         "date": "1405/10/08",
@@ -2355,9 +2363,17 @@
       ]
     },
     "users-panel": {
-      "version": "3.8.0",
+      "version": "3.8.1",
       "path": "admin/",
       "changelog": [
+        {
+          "v": "3.8.1",
+          "date": "1405/10/08",
+          "title": "Role-aware project selector",
+          "items": [
+            "Show all-project access immediately and automatically select the first active assigned project for scoped users."
+          ]
+        },
         {
           "v": "3.8.0",
           "date": "1405/10/08",

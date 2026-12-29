@@ -1,0 +1,99 @@
+name: Project timeline visual component QA
+on:
+  push:
+    branches: [qa/project-timeline-visual-20261229]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node msp-bi/tests/timeline-days.cjs
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Render actual timeline component with synthetic dates in two engines
+        run: |
+          mkdir -p timeline-visual
+          node <<'JS'
+          const assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
+          const {chromium,webkit}=require('playwright');
+          const source=fs.readFileSync('msp-bi/index.html','utf8'), lines=source.split('\n');
+          // Reuse the production render/date helpers and style sheet. No app login,
+          // local company records, network calls or project identifiers are used.
+          const env={fa:String,SREAL:true,dToday:()=>Date.UTC(2026,11,29),window:{},MN:[],FILES:[],
+            open:{},tlPageSlice:Object.assign(rows=>rows,{bar:''}),pcol:()=> '#3573a1',tlSub:()=>'',jshort:String};
+          vm.runInNewContext(['g2j','jal','jd'].map(name=>lines.find(line=>line.includes('function '+name+'('))).join('\n')+
+            '\n'+source.slice(source.indexOf('function pxOf('),source.indexOf('/* 2026-12-02: the project timeline')),env);
+          vm.runInNewContext(lines.find(line=>line.startsWith('var ML=window.VX_CAL')),env);
+          const start=env.jOff('1404/10/01'),end=env.jOff('1407/01/20');
+          env.PX=[{uid:'987654',n:'Synthetic project',end:'1407/01/20',dl:35,al:0,real:true}];
+          env.S=[{n:'Synthetic project',pcode:987654,id:1,s:start,e:end+35,p:16.1,kids:[]}];
+          const el={};env.drawTl(el);
+          const css=[...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
+          const fit=source.slice(source.indexOf('function tlFit('),source.indexOf('var _gsTree=',source.indexOf('function tlFit(')));
+          assert.ok(css.includes('.tl .tl-anchor.month')||css.includes('.tl .tl-anchor'));
+          assert.ok(fit.includes('axisMin'));
+          const out='timeline-visual', results=[];
+          const render=async(page,dir)=>{
+            await page.setContent('<!doctype html><html dir="'+dir+'"><head><meta charset="utf-8"><style>'+css+'</style><style>body{display:block!important;margin:0!important;padding:14px!important;overflow:auto!important}#timelineHost{width:100%;min-width:0;display:block}</style></head><body><main id="timelineHost">'+el.innerHTML+'</main></body></html>');
+            await page.addScriptTag({content:fit+'\ntlFit(document.getElementById("timelineHost"));'});
+          };
+          (async()=>{
+            for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
+              const browser=await engine.launch({headless:true});
+              try{
+                for(const [orientation,width,height,dir] of [['landscape',1180,820,'rtl'],['portrait',820,1180,'rtl'],['desktop',1366,900,'ltr']]){
+                  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+                  const key=name+'-'+orientation+'-'+dir;
+                  try{
+                    await render(page,dir);
+                    // Re-render cleanly once to exercise the same sizing path
+                    // independently of the first render (component-only).
+                    await render(page,dir);
+                    const metrics=await page.evaluate(()=>{
+                      const box=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+                      const axis=document.querySelector('.tl .axh'),bar=document.querySelector('.tl .ax'),grid=document.querySelector('.tl');
+                      const months=[...axis.querySelectorAll('.tl-anchor.month>span')].map(e=>({label:e.textContent,...box(e)})).sort((a,b)=>a.left-b.left);
+                      const guides=[...axis.querySelectorAll('.tl-anchor.guide')].map(e=>({title:e.textContent,anchor:box(e),label:box(e.querySelector('span'))}));
+                      const lines=[...bar.querySelectorAll('.tdm')].map(e=>({anchor:box(e),style:getComputedStyle(e).borderInlineStartStyle,color:getComputedStyle(e).borderInlineStartColor}));
+                      const today=box(axis.querySelector('.tl-anchor.now')),todayLine=box(bar.querySelector('.tdy'));
+                      return {axis:box(axis),bar:box(bar),months,guides,lines,today,todayLine,width:grid.clientWidth,scrollWidth:grid.scrollWidth};
+                    });
+                    results.push({key,metrics});
+                    await page.screenshot({path:out+'/'+key+'.png',fullPage:true});
+                    assert.ok(metrics.months.length>=27);
+                    assert.ok(metrics.months.every(m=>m.width>0&&m.height>0));
+                    for(let i=1;i<metrics.months.length;i++)assert.ok(metrics.months[i].left>=metrics.months[i-1].right-1,'Overlapping month labels');
+                    assert.deepEqual(metrics.guides.map(x=>x.title),['−30 days','+30 days','+3 months']);
+                    assert.equal(metrics.lines.length,3);
+                    for(let i=0;i<3;i++){
+                      assert.equal(metrics.lines[i].style,'dashed');
+                      assert.ok(Math.abs(metrics.lines[i].anchor.left-metrics.guides[i].anchor.left)<2.5,'Guide label not aligned with dashed line');
+                      assert.ok(metrics.guides[i].label.height>0);
+                    }
+                    assert.ok(Math.abs(metrics.today.left-metrics.todayLine.left)<2.5,'Today label not aligned');
+                    // When a chart needs horizontal scrolling, verify the far-end
+                    // month can actually come into view, not merely exist in DOM.
+                    const last=page.locator('.tl-anchor.month').last();
+                    await last.scrollIntoViewIfNeeded();
+                    await page.screenshot({path:out+'/'+key+'-far-end.png',fullPage:true});
+                    assert.ok(await last.isVisible());
+                  }catch(e){try{await page.screenshot({path:out+'/'+key+'-failure.png',fullPage:true})}catch{};throw e}
+                  finally{await page.close()}
+                }
+              }finally{await browser.close()}
+            }
+          })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>fs.writeFileSync(out+'/result.json',JSON.stringify(results,null,2)));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timeline-visual-component
+          path: timeline-visual/
+          if-no-files-found: warn

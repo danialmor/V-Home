@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-29",
   "ecosystem": {
-    "version": "6.67.0",
+    "version": "6.68.0",
     "changelog": [
+      {
+        "v": "6.68.0",
+        "date": "1405/10/08",
+        "title": "Project access bar",
+        "items": [
+          "Select a subscription, user and project to check effective dashboard access without changing accounts."
+        ]
+      },
       {
         "v": "6.67.0",
         "date": "1405/10/08",
@@ -2347,9 +2355,17 @@
       ]
     },
     "users-panel": {
-      "version": "3.7.0",
+      "version": "3.8.0",
       "path": "admin/",
       "changelog": [
+        {
+          "v": "3.8.0",
+          "date": "1405/10/08",
+          "title": "Project access bar",
+          "items": [
+            "Select a subscription, user and project to check effective dashboard access without changing accounts."
+          ]
+        },
         {
           "v": "3.7.0",
           "date": "1405/10/08",

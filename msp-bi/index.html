@@ -1318,7 +1318,7 @@ html.app-mail #projSel,html.app-mail .pjsel{display:none!important}
 <meta name="theme-color" content="#d9ece6"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="VERTEX"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="../shared/pwa/favicon-64.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../shared/brand.js"></script>
-<script src="../shared/auth.js?v=1796430007" data-require="project-control"></script>
+<script src="../shared/auth.js?v=1796430008" data-require="project-control"></script>
 <script src="../shared/cloud.js?v=419"></script><script src="../shared/delguard.js?v=1"></script><script src="../shared/msp-access.js?v=1"></script><script src="access.js?v=6"></script><script src="server-records.js?v=1"></script><script src="mine.js?v=1"></script><script src="work.js?v=3"></script><script src="workboard.js?v=2"></script><script src="design-matrix.js?v=2" defer></script><script src="aiscreen.js?v=12"></script><script src="aiask.js?v=17"></script><script src="weather.js?v=11"></script>
 <style>
 #v-plugin .vx-report svg.chart{width:100%;height:auto;display:block}
@@ -1348,6 +1348,7 @@ html body .shell nav.rail{
 html[data-theme=dark] body .shell nav.rail{
  --rail-ink:#f2f6fc;--rail-hover:#90d9ff;--rail-tint:rgba(255,255,255,.055)
 }
+html[data-vxt] body .shell nav.rail{--rail-ink:var(--t-ink);--rail-hover:var(--t-accent-ink)}
 html[data-glass=off] body .shell nav.rail{--rail-tint:#f4f7fb}
 html[data-theme=dark][data-glass=off] body .shell nav.rail{--rail-tint:#222a2d}
 html body .shell nav.rail>button{
@@ -1887,6 +1888,7 @@ var fa=function(n){return String(n).replace(/\d/g,function(d){return '0123456789
 var easeOut=function(t){return 1-Math.pow(1-t,3)},easeInOut=function(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
 // ───── Theme
 var root=document.documentElement;try{var th=localStorage.getItem('dsTheme');if(th)root.dataset.theme=th;else if(matchMedia('(prefers-color-scheme: dark)').matches)root.dataset.theme='dark'}catch(e){}
+window.addEventListener('vx-theme-mode',function(e){if(e.detail==='light'||e.detail==='dark'){DS.theme=e.detail;applyDS();refreshView()}});
 $('#themeBtn').onclick=function(){DS.theme=(root.dataset.theme==='dark')?'light':'dark';applyDS();refreshView()};
 // ───── Menu elastic tablet: two edges with different duration and acceleration, with clip-path
 var nav=$('#nav'),fill=$('#fill'),fillIn=$('#fillIn'),tabs=$$('.tab',nav),tw=0;

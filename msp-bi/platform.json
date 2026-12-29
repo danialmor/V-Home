@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.5.5",
+ "version": "4.5.6",
  "generated": "2026-12-30",
  "changelog": [
+  {
+   "v": "4.5.6",
+   "date": "1405/10/09",
+   "title": "Connect V-Theme",
+   "items": [
+    "Load V-Theme engine, shared tokens and theme picker from the current project."
+   ]
+  },
   {
    "v": "4.5.5",
    "date": "1405/10/09",

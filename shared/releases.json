@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-29",
   "ecosystem": {
-    "version": "6.68.6",
+    "version": "6.68.7",
     "changelog": [
+      {
+        "v": "6.68.7",
+        "date": "1405/10/09",
+        "title": "Connect V-Theme",
+        "items": [
+          "Load V-Theme engine, shared tokens and theme picker from the current project."
+        ]
+      },
       {
         "v": "6.68.6",
         "date": "1405/10/09",
@@ -1470,9 +1478,17 @@
   },
   "platforms": {
     "project-control": {
-      "version": "4.5.5",
+      "version": "4.5.6",
       "path": "msp-bi/",
       "changelog": [
+        {
+          "v": "4.5.6",
+          "date": "1405/10/09",
+          "title": "Connect V-Theme",
+          "items": [
+            "Load V-Theme engine, shared tokens and theme picker from the current project."
+          ]
+        },
         {
           "v": "4.5.5",
           "date": "1405/10/09",

@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-29",
   "ecosystem": {
-    "version": "6.68.3",
+    "version": "6.68.4",
     "changelog": [
+      {
+        "v": "6.68.4",
+        "date": "1405/10/08",
+        "title": "Model tools in Intelligence",
+        "items": [
+          "Switch between the schedule model and the independent construction simulator under 3D model."
+        ]
+      },
       {
         "v": "6.68.3",
         "date": "1405/10/08",
@@ -1446,9 +1454,17 @@
   },
   "platforms": {
     "project-control": {
-      "version": "4.5.2",
+      "version": "4.5.3",
       "path": "msp-bi/",
       "changelog": [
+        {
+          "v": "4.5.3",
+          "date": "1405/10/08",
+          "title": "Model tools in Intelligence",
+          "items": [
+            "Switch between the schedule model and the independent construction simulator under 3D model."
+          ]
+        },
         {
           "v": "4.5.2",
           "date": "1405/10/08",

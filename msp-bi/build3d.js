@@ -84,6 +84,7 @@
     if (document.getElementById('vx3dCss')) return; var st = document.createElement('style'); st.id = 'vx3dCss';
     st.textContent = '.x3d .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.x3d .top select{padding:6px 10px;border-radius:10px}.x3d .top span{opacity:.75}' +
       '.x3d iframe{width:100%;height:min(80vh,800px);min-height:520px;border:0;border-radius:var(--r-l,18px);background:transparent;display:block}' +
+      '.x3d [hidden]{display:none!important}.x3d .model-switch{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}.model-switch button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:8px 14px;cursor:pointer;background:var(--card)}.model-switch button[aria-pressed=true]{background:var(--ink);color:var(--bg1)}.x3d .model-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;color:var(--muted)}.x3d .model-note a{color:var(--ink);text-decoration:underline}' +
       '.x3d details{margin-top:10px}.x3d details li{margin:2px 0}';
     document.head.appendChild(st);
   }
@@ -105,9 +106,33 @@
   function ui(el) {
     css(); var S = window.VX3D_SRC; if (!S) { el.innerHTML = '<div class="card"><p>Project data is not ready yet.</p></div>'; return }
     var code = S.code(), D = project(code);
+    var studio = 'https://danialmor.github.io/VERTEX-Configurable-Construction/?tools=1&v=0.6.43';
     el.innerHTML = '<div class="x3d">' +
+      '<div role="group" aria-label="3D model view" class="model-switch">' +
+      '<button type="button" aria-controls="x3dSchedule" aria-pressed="true">Schedule model</button>' +
+      '<button type="button" aria-controls="x3dTools" aria-pressed="false">Model tools</button></div>' +
+      '<div id="x3dTools" hidden><div class="model-note"><small>Simulator files are local. Import and export only affect simulator projects.</small>' +
+      '<a href="' + studio + '" target="_blank" rel="noopener noreferrer">Open simulator ↗</a></div></div>' +
+      '<div id="x3dSchedule">' +
       '<iframe id="x3dF" title="VERTEX X-Ray" src="xray.html?v=1" translate="no"></iframe>' +
-      (D.other.length ? '<details><summary>' + D.other.length + ' activities not placed on the model</summary><ul>' + D.other.slice(0, 60).map(function (o) { return '<li>' + esc(o.n) + ' · ' + Math.round(o.p) + '%</li>' }).join('') + '</ul></details>' : '') + '</div>';
+      (D.other.length ? '<details><summary>' + D.other.length + ' activities not placed on the model</summary><ul>' + D.other.slice(0, 60).map(function (o) { return '<li>' + esc(o.n) + ' · ' + Math.round(o.p) + '%</li>' }).join('') + '</ul></details>' : '') + '</div></div>';
+    var tools = el.querySelector('#x3dTools'), schedule = el.querySelector('#x3dSchedule');
+    var buttons = el.querySelectorAll('.model-switch button'), simulator;
+    function switchView(showTools) {
+      schedule.hidden = showTools;
+      tools.hidden = !showTools;
+      buttons[0].setAttribute('aria-pressed', String(!showTools));
+      buttons[1].setAttribute('aria-pressed', String(showTools));
+      if (showTools && !simulator) {
+        simulator = document.createElement('iframe');
+        simulator.title = 'Construction simulator and model tools';
+        simulator.referrerPolicy = 'no-referrer';
+        simulator.src = studio;
+        tools.appendChild(simulator);
+      }
+    }
+    buttons[0].onclick = function () { switchView(false) };
+    buttons[1].onclick = function () { switchView(true) };
     var fr = el.querySelector('#x3dF');
     function feed() { try { var X = fr.contentWindow && fr.contentWindow.VertexXRay; if (!X) return false; theme(fr); X.loadProject({ upper: D.upper, basement: D.basement, progress: D.progress }); var s = fr.contentDocument.getElementById('status'); if (s) s.textContent = (S.name(code) || code) + ' · latest schedule'; return true } catch (e) { return false } }
     fr.addEventListener('load', function () { if (!feed()) setTimeout(feed, 300) });

@@ -22,3 +22,22 @@ const today=Number(bar.match(/class="tdy" style="inset-inline-start:([\d.]+)%/)[
 assert(Math.abs(a+w*p/100-today)<1e-8);
 assert(Math.abs(p-100*(-start)/(end-start))<1e-8);
 console.log('PASS',start,end,tlElapsed(start,end).label);
+vm.runInNewContext(lines.find(line=>line.startsWith('var ML=window.VX_CAL')),env);
+env.PX=[{uid:'1006',n:'A250',end:'1407/03/19',dl:54,al:0,real:true}];
+env.S=[{n:'A250',pcode:1006,id:1,s:jOff('1405/02/16'),e:jOff('1407/05/11'),p:16.1,kids:[]}];
+drawTl(el);
+const axis=el.innerHTML;
+for(const month of env.MN)assert(axis.includes('<span>'+month));
+const months=[...axis.matchAll(/class="tl-anchor month" style="inset-inline-start:([\d.]+)%"/g)].map(m=>Number(m[1]));
+assert(months.length>=27&&months.every((x,i)=>!i||x>months[i-1]));
+assert(html.includes('bottom:0;writing-mode:horizontal-tb'));
+const q=env.tlQuarter();assert.equal(env.jd(q),'1406/01/08');
+const [lo,hi]=env.tlRange(env.S,q);
+for(const day of [-30,30,q]){
+ const pos='inset-inline-start:'+((day-lo)/(hi-lo)*100)+'%';
+ assert(axis.includes('class="tdm'+(day===q?' quarter':'')+'" style="'+pos+'"'));
+ assert(axis.includes('class="tl-anchor guide'+(day===q?' quarter':'')+'" style="'+pos+'"'));
+}
+env.window.VX_CAL='greg';env.dToday=()=>Date.UTC(2027,10,30);
+assert.equal(env.jd(env.tlQuarter()),'2028/02/29');
+console.log('PASS A250',months.length,'months, 3 guides, Jalali rollover and Gregorian leap day');

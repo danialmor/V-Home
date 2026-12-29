@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-29",
   "ecosystem": {
-    "version": "6.68.2",
+    "version": "6.68.3",
     "changelog": [
+      {
+        "v": "6.68.3",
+        "date": "1405/10/08",
+        "title": "Project timeline month labels and guides",
+        "items": [
+          "Keep month positions horizontal in both reading directions and restore guides for 30 days before today, 30 days ahead and three calendar months ahead."
+        ]
+      },
       {
         "v": "6.68.2",
         "date": "1405/10/08",
@@ -1438,9 +1446,17 @@
   },
   "platforms": {
     "project-control": {
-      "version": "4.5.1",
+      "version": "4.5.2",
       "path": "msp-bi/",
       "changelog": [
+        {
+          "v": "4.5.2",
+          "date": "1405/10/08",
+          "title": "Project timeline month labels and guides",
+          "items": [
+            "Keep month positions horizontal in both reading directions and restore guides for 30 days before today, 30 days ahead and three calendar months ahead."
+          ]
+        },
         {
           "v": "4.5.1",
           "date": "1405/10/08",

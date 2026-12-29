@@ -80,10 +80,12 @@ jobs:
                     assert.ok(Math.abs(metrics.today.left-metrics.todayLine.left)<2.5,'Today label not aligned');
                     // When a chart needs horizontal scrolling, verify the far-end
                     // month can actually come into view, not merely exist in DOM.
-                    const last=page.locator('.tl-anchor.month').last();
+                    const last=page.locator('.tl-anchor.month>span').last();
                     await last.scrollIntoViewIfNeeded();
                     await page.screenshot({path:out+'/'+key+'-far-end.png',fullPage:true});
                     assert.ok(await last.isVisible());
+                    const visible=await last.evaluate(e=>{const r=e.getBoundingClientRect(),g=e.closest('.tl').getBoundingClientRect();return r.left>=Math.max(0,g.left)-1&&r.right<=Math.min(innerWidth,g.right)+1});
+                    assert.equal(visible,true,'Far-end month label not within the scroll viewport');
                   }catch(e){try{await page.screenshot({path:out+'/'+key+'-failure.png',fullPage:true})}catch{};throw e}
                   finally{await page.close()}
                 }

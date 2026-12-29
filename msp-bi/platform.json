@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.5.4",
+ "version": "4.5.5",
  "generated": "2026-12-30",
  "changelog": [
+  {
+   "v": "4.5.5",
+   "date": "1405/10/09",
+   "title": "Borderless sidebar icons",
+   "items": [
+    "Remove individual shortcut frames and restore a translucent sidebar in glass modes. Keep the primary action and keyboard focus visible."
+   ]
+  },
   {
    "v": "4.5.4",
    "date": "1405/10/09",

@@ -1338,7 +1338,26 @@ html.rx-open .rail>button{justify-content:flex-start}html.rx-open .rail>button .
 .rail>button:hover{background:rgba(255,255,255,.08)}
 .rail .rxt{border-bottom:1px solid rgba(255,255,255,.1);border-radius:12px 12px 0 0;margin-bottom:6px;padding-bottom:6px}
 }
-@media (prefers-reduced-motion:reduce){html .shell{transition:none}}</style><style>/* --card and --bg were never defined here: they fell back to white even in dark themes */html{--card:var(--t-surface,var(--bg1));--bg:var(--t-bg,var(--bg1))}</style><style>/* rail icons: full-contrast lines (black in light themes) */html:not([data-theme=dark]) .rail>button{color:#111!important;opacity:1!important}html:not([data-theme=dark]) .rail>button svg{stroke:#111!important;opacity:1!important}html[data-theme=dark] .rail>button,html[data-theme=dark] .rail>button svg{color:#fff!important;stroke:#fff;opacity:1!important}.rail>button#plusBtn svg,.rail>button.plus svg{stroke:currentColor!important}</style><style>/* VX-054 motion modes (Settings › Motion): calm = no re-entry animation when the home tile rotates or lists refresh (default); still = no motion at all */
+@media (prefers-reduced-motion:reduce){html .shell{transition:none}}</style><style>/* --card and --bg were never defined here: they fell back to white even in dark themes */html{--card:var(--t-surface,var(--bg1));--bg:var(--t-bg,var(--bg1))}</style><style>/* Keep shortcut surfaces and foregrounds paired, including dynamically added tools. */
+html:not([data-theme=dark]) body .shell nav.rail{
+ background:#f4f7fb!important;color:#344054!important;
+ box-shadow:inset 0 0 0 1px #dce3eb,0 8px 24px rgba(35,55,80,.10)!important
+}
+html:not([data-theme=dark]) body .shell nav.rail>button{
+ background:#fff!important;color:#344054!important;opacity:1!important;
+ border:1.5px solid #d0d5dd!important;box-shadow:none!important
+}
+html:not([data-theme=dark]) body .shell nav.rail>button :is(svg,.rxl){color:inherit!important;opacity:1!important}
+html:not([data-theme=dark]) body .shell nav.rail>button svg{stroke:currentColor!important}
+html:not([data-theme=dark]) body .shell nav.rail>button:is(:hover,:focus-visible,:active,[aria-expanded=true],[aria-pressed=true]){
+ background:#e3efff!important;border-color:#93b8ea!important;color:#174d89!important
+}
+html:not([data-theme=dark]) body .shell nav.rail>button:focus-visible{outline:3px solid #7fb6ff;outline-offset:2px}
+html:not([data-theme=dark]) body .shell nav.rail>button.plus{background:#ffc652!important;border-color:#e0a227!important;color:#513400!important}
+html:not([data-theme=dark]) body .shell nav.rail>button.plus:hover{background:#ffb937!important}
+html:not([data-theme=dark]) body .shell nav.rail>button.vxout:hover{background:#fff0ef!important;border-color:#ffbaba!important;color:#ac2727!important}
+html:not([data-theme=dark]) body .shell nav.rail .dot::after{box-shadow:0 0 0 2px #fff}
+html[data-theme=dark] .rail>button,html[data-theme=dark] .rail>button svg{color:#fff!important;stroke:#fff;opacity:1!important}.rail>button#plusBtn svg,.rail>button.plus svg{stroke:currentColor!important}</style><style>/* VX-054 motion modes (Settings › Motion): calm = no re-entry animation when the home tile rotates or lists refresh (default); still = no motion at all */
 html[data-mo=calm] #v-home .spbody,html[data-mo=calm] #v-home .spart,html[data-mo=calm] #needs *,html[data-mo=calm] #comingList *,html[data-mo=calm] .kt.flash{animation:none!important}
 html[data-mo=calm] #needs,html[data-mo=calm] #comingList{overflow-anchor:auto;contain:layout}
 html[data-mo=still] *,html[data-mo=still] *::before,html[data-mo=still] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}</style>

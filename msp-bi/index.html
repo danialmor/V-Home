@@ -1309,7 +1309,7 @@ html.app-mail #projSel,html.app-mail .pjsel{display:none!important}
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../shared/brand.js"></script>
 <script src="../shared/auth.js?v=1796430007" data-require="project-control"></script>
-<script src="../shared/cloud.js?v=419"></script><script src="../shared/delguard.js?v=1"></script><script src="access.js?v=5m"></script><script src="server-records.js?v=1"></script><script src="mine.js?v=1"></script><script src="work.js?v=3"></script><script src="workboard.js?v=2"></script><script src="design-matrix.js?v=2" defer></script><script src="aiscreen.js?v=12"></script><script src="aiask.js?v=17"></script><script src="weather.js?v=11"></script>
+<script src="../shared/cloud.js?v=419"></script><script src="../shared/delguard.js?v=1"></script><script src="../shared/msp-access.js?v=1"></script><script src="access.js?v=6"></script><script src="server-records.js?v=1"></script><script src="mine.js?v=1"></script><script src="work.js?v=3"></script><script src="workboard.js?v=2"></script><script src="design-matrix.js?v=2" defer></script><script src="aiscreen.js?v=12"></script><script src="aiask.js?v=17"></script><script src="weather.js?v=11"></script>
 <style>
 #v-plugin .vx-report svg.chart{width:100%;height:auto;display:block}
 #v-plugin .vx-report .vxpl-kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
@@ -2024,7 +2024,7 @@ window.VX_TASKS=function(){try{return dProjects().map(function(p){return {p:p,P:
 /* VX-053 completed projects are archived: hidden from schedule lists, data kept (cloud doc msp-archive); tab on/off per user */
 var ARCH={codes:{},deleted:{},show:false,t:0,loaded:false};
 function projectAllowed(code){
- return !window.VXACC||VXACC.sees(String(code))
+ return !!window.VXACC&&VXACC.sees(String(code))
 }
 function refreshProjects(){
  SSIG=PXSIG='~';
@@ -3276,6 +3276,7 @@ function storePull(){
  return GHS.loading
 }
 async function readStore(){if(window.VXDEMO||GHS.pulled)return;GHS.pulled=true;var tenant=CLOUDF&&VX_CLOUD.tenant();var idx=await ghRead('index.json');if(!idx||!idx.t){GHS.pulled=false;GHS.retry=(GHS.retry||0)+1;/* VX-200: quick retries while the cloud connection is starting (before: 8 s, 16 s, 24 s…) */if(GHS.retry<14)setTimeout(storePull,Math.min(6000,400*GHS.retry*GHS.retry));return}var lt=(await kvGet('storeT'))||0;if(!CLOUDF&&idx.t<=lt)return;
+ if(CLOUDF&&window.VXACC&&!VXACC.allProjects())idx=Object.assign({},idx,{files:(idx.files||[]).filter(projectAllowed)});
  var got=await Promise.all((idx.files||[]).map(function(c){return ghRead('p-'+c+'.json')})),dim=await ghRead('dim.json'),pi=await ghRead('pinfo.json'),dl=await ghRead('delays.json');
  if(CLOUDF&&(tenant!==VX_CLOUD.tenant()||got.some(function(p,i){return !p||!Array.isArray(p.t)||!p.t.length||String(p.code)!==String(idx.files[i])})))throw Error('Incomplete schedule data');
  var nextFiles=[],nextHist={};
@@ -3868,7 +3869,9 @@ function mdSeed(){var t0=jd(0);MD.dr=[{id:'r1',p:'1001',d:jd(-1),wx:'sunny',wf:{
 async function mdLoad(){var d=await kvGet('mobdata');if(d&&d.role){for(var k in d)MD[k]=d[k]}else mdSeed();if(!MD.plan)plSeed();var sr=null;try{sr=sessionStorage.getItem('mobRole')}catch(x){}if(sr)MD.role=sr;if(window.__dlRemote)dlApplyRemote(window.__dlRemote);return true}
 function mRole(){return ROLES.filter(function(r){return r.id===MD.role})[0]||ROLES[0]}
 // ───── Projects data for mobile (real, server or ghost)
-function mProjects(){var real=dProjects().filter(function(p){return p.n>0});if(real.length)return real.map(mDecor);ghostBuild();return GP.map(function(g){var c=String(g[0]),m=DEFMETA.filter(function(x){return x[0]===g[0]})[0]||[g[0],c,c,''],H=GH.hist[c]||[];return mDecor({code:c,uid:g[0],en:m[1],fa:m[2],sup:m[3],H:H,cur:H[H.length-1]||null,prv:H.length>1?H[H.length-2]:null,n:H.length,src:'ghost'})})}
+function mProjects(){var real=dProjects().filter(function(p){return p.n>0});if(real.length)return real.map(mDecor);
+ if(window.VXACC&&!VXACC.allProjects())return VXACC.projects.map(mStub);
+ ghostBuild();return GP.map(function(g){var c=String(g[0]),m=DEFMETA.filter(function(x){return x[0]===g[0]})[0]||[g[0],c,c,''],H=GH.hist[c]||[];return mDecor({code:c,uid:g[0],en:m[1],fa:m[2],sup:m[3],H:H,cur:H[H.length-1]||null,prv:H.length>1?H[H.length-2]:null,n:H.length,src:'ghost'})})}
 function mDecor(p){var c=p.cur||{plan:0,act:0},dl=(c.bf&&c.f>c.bf)?Math.round((c.f-c.bf)/DD):0,dev=c.act-c.plan,spi=c.spi||0;p.plan=c.plan;p.act=c.act;p.dev=dev;p.delay=dl;p.eff=Math.max(0,Math.min(120,Math.round(spi*100)));p.state=dev<-15||dl>60?'late':(dev<-5||dl>20?'warn':'ok');p.apd=MD.dl.filter(function(x){return x.p===p.code&&x.st==='ok'}).reduce(function(a,x){return a+(x.resp?x.resp.days:0)},0);return p}
 function mProj(code){var L=mProjects(),p=L.filter(function(p){return p.code===code})[0];if(p)return p;/* VX-184: a restricted user's project without schedule data gets its own empty card, never another project's data */if(code&&window.VXACC&&!VXACC.full&&!VXACC.allProjects()&&VXACC.sees(code))return mStub(code);return L[0]}
 function mStub(code){var c=String(code),r=(PINFO.rows||{})[c]||null,m=(META.projects||[]).filter(function(x){return String(x.uid)===c})[0]||null,n=(r&&(enOf(r.name)||r.name))||(m&&m.name)||('Project '+c);var p=mDecor({code:c,uid:c,en:n,fa:n,sup:(r&&r.sup)||(m&&m.sup)||'',H:[],cur:null,prv:null,n:0,src:'stub'});p.stub=1;p.state='ok';return p}
@@ -3887,7 +3890,7 @@ function mobInit(){/* VX-169 a real phone (or the /m/ address) stays in phone mo
  var r=mRole();if(!MD.tab[r.id]||!r.tabs.some(function(x){return x[0]===MD.tab[r.id]}))MD.tab[r.id]=r.tabs[0][0];mgoTab(MD.tab[r.id])}
 /* VX-102: the job title from the control panel decides the phone role and its projects; the role switcher is locked */
 function mAccApply(){var A=window.VXACC;if(!A)return;if(A.full||A.allProjects()){MD.pms=mProjects().map(function(p){return p.code});if(A.full)return}var RL=A.phoneRoles();if(RL.indexOf(MD.role)<0)MD.role=RL[0];if(RL.length>1){document.documentElement.classList.remove('acc-lockrole')}var r=MD.role,P=mProjects().map(function(p){return p.code}),mine=A.projects.filter(function(c){return P.indexOf(c)>=0});
- /* VX-184: assigned projects with no schedule yet still belong to this person (before: the default demo project stayed selected and Home was empty) */if(!mine.length)mine=A.projects.slice();if(mine.length){if(mine.indexOf(MD.proj)<0)MD.proj=mine[0];MD.pms=mine.slice()}if(RL.length<2)document.documentElement.classList.add('acc-lockrole')}
+ /* VX-184: assigned projects with no schedule yet still belong to this person (before: the default demo project stayed selected and Home was empty) */if(A.allProjects())mine=P.slice();else if(!mine.length)mine=A.projects.slice();if(mine.length){if(mine.indexOf(MD.proj)<0)MD.proj=mine[0];MD.pms=mine.slice()}if(RL.length<2)document.documentElement.classList.add('acc-lockrole')}
 function mobBars(){mAccApply();var r=mRole(),pr=(r.id==='sup'||r.id==='pm')?mProj(MD.proj):null,T=$('#mtop'),B=$('#mbar'),cur2=MD.tab[r.id];T.innerHTML='<button type="button" class="mrole" data-mrole="1" data-help="Change role (for testing)"><i>'+r.ic+'</i><span><b>'+r.n+'</b>'+(pr&&r.id==='sup'?'':'<small>'+(SIM?'simulation':(mRealN()?esc(mTenantName())+' · '+mRealN()+' projects':'Trial version'))+'</small>')+'</span><em>⌄</em></button><span class="sp"></span><button type="button" class="mbell" data-mtabs="1" aria-label="Choose tabs" data-help="Choose bottom tabs">☰</button><button type="button" class="mbell" data-simopen="1" aria-label="simulation">🧪</button><button type="button" class="mbell" data-mpgs="1" aria-label="Warnings">🔔'+(pgUnread()?'<i>'+pgUnread()+'</i>':'')+'</button>';
  var tb=mTabsOf(r);tb.splice(Math.min(2,tb.length),0,['__ai','AI','✨']);B.innerHTML=tb.map(function(x){if(x[0]==='__ai')return '<button type="button" class="mai" data-mai="1" aria-label="AI Assistant"><i>'+mIco('__ai',x[2])+'</i><span>'+x[1]+'</span></button>';return '<button type="button" data-mtab="'+x[0]+'" aria-label="'+esc(x[1])+'" aria-pressed="'+(x[0]===cur2)+'"><i>'+mIco(x[0],x[2])+'</i><span>'+x[1]+'</span></button>'}).join('');
  var simB=T.querySelector('[data-simopen]');if(simB&&!mSimAllowed()){simB.remove();if(SIM&&typeof simSet==='function')try{simSet(false)}catch(e){}}
@@ -5413,7 +5416,7 @@ function removeCloudSchedule(code){
  var tc=VX_CLOUD.tenant();
  var job=importQueue.then(async function(){
   function check(){
-   if(window.VXDEMO||window.VX_RO||tc!==VX_CLOUD.tenant()||!registeredCode(code))throw Error('Cannot delete this schedule in this workspace.')
+   if(window.VXDEMO||window.VX_RO||(window.VXACC&&!VXACC.can('upload'))||tc!==VX_CLOUD.tenant()||!registeredCode(code))throw Error('Cannot delete this schedule in this workspace.')
   }
   check();await GHS.q;check();
   var base=await VX_CLOUD.getDoc('msp-index.json');check();
@@ -5442,7 +5445,7 @@ function removeCloudSchedule(code){
 function ingest(list,fromSrv,selection){
  var tc=CLOUDF&&VX_CLOUD.tenant();
  var job=importQueue.then(async function(){
-  if(window.VXDEMO||window.VX_RO)throw Error('This workspace is read-only.');
+  if(window.VXDEMO||window.VX_RO||(window.VXACC&&!VXACC.can('upload')))throw Error('This workspace is read-only.');
   if(CLOUDF){
    if(GHS.loading)await GHS.loading;
    if(!GHS.rt&&!GHS.empty)throw Error('Wait for the project list to load.');

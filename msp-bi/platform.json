@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.4.3",
- "generated": "2026-12-28",
+ "version": "4.5.0",
+ "generated": "2026-12-29",
  "changelog": [
+  {
+   "v": "4.5.0",
+   "date": "1405/10/08",
+   "title": "Scoped dashboard access",
+   "items": [
+    "Require a recognized title and project assignments for ordinary users. Include future projects for directors and deputies."
+   ]
+  },
   {
    "v": "4.4.3",
    "date": "1405/10/07",

@@ -8,15 +8,31 @@
 (function () {
   'use strict';
   var S = null; try { S = JSON.parse(localStorage.getItem('vxSess') || sessionStorage.getItem('vxSess') || 'null') } catch (e) { }
-  var A = S && S.acc, ALL = ['upload', 'files', 'aiplan', 'progress', 'delays', 'answer', 'manage', 'map', 'all'];
-  var full = !S || S.role === 'admin' || (A && A.title === 'dadmin') || !S.tc || !A || A.full || A.legacy;
-  var perms = full ? ALL.slice() : (A.perms || []).slice(), projects = full ? [] : (A.projects || []).map(String);
-  /* VX-187: execution titles always report delays and progress — the site page is useless without them (before: Project manager had no 'delays', so the delay form never showed) */
-  if (!full && A && /^(pm|control|sup|eng|expert)$/.test(A.title)) ['delays', 'progress'].forEach(function (k) { if (perms.indexOf(k) < 0) perms.push(k) });
+  var demo=/[?&]demo\b/.test(location.search), A=S&&S.acc;
+  if(window.VX_AUTH&&VX_AUTH.STATIC&&!demo){S=VX_AUTH.session();A=S&&S.acc}
+  var admin=!!(S&&S.role==='admin'&&!S.tc);
+  var valid=!!(admin || (S&&S.msp&&S.tc&&S.paid!==false&&A&&A.policy===2&&!A.legacy&&!A.denied));
+  var role=valid&&A?{id:A.title,name:A.name,perms:A.perms}:null;
+  var policy=VXProjectAccess.evaluate(S&&S.tc,role,A&&A.projects,demo||admin||!!(valid&&A.full&&A.title==='owner'));
+  var full=policy.full, projects=policy.projects, perms=policy.perms;
+  var ALL=['upload','files','aiplan','progress','delays','answer','manage','map','all'];
+  if(policy.denied&&!/[?&]app=(chat|mail|work)\b/.test(location.search)){
+    document.documentElement.style.visibility='hidden';
+    if(window.VX_CLOUD)VX_CLOUD.on=false;
+    location.replace('../admin/?access=project-control');
+  }
+  if(!demo)window.addEventListener('storage',function(e){
+    if(e.key===null){location.reload();return}
+    if(e.key==='vxSess'){
+      var next;try{next=JSON.parse(e.newValue)}catch(ignore){}
+      function scope(x){return x&&JSON.stringify([x.u,x.role,x.tc,x.paid,x.msp,x.acc])}
+      if(scope(S)!==scope(next))location.reload()
+    }
+  });
   var api = {
-    title: A ? A.title : '', name: A ? A.name : '', full: full, projects: projects,
+    title: policy.title, name: policy.name, denied: policy.denied, full: full, projects: projects,
     can: function (k) { return perms.indexOf(k) >= 0 },
-    allProjects: function () { return full || perms.indexOf('all') >= 0 || !projects.length },
+    allProjects: function () { return policy.all },
     sees: function (code) { return api.allProjects() || projects.indexOf(String(code)) >= 0 },
     /* phone pages each person may open (first = their own):
        execution titles (pm, control, sup, eng) → supervisor + project manager, own first; others 2+ projects → both · all → deputy of execution + both;
@@ -51,7 +67,14 @@
   if (!api.allProjects()) {
     var hook = function () {
       var C = window.VX_CLOUD; if (!C || !C.listFiles || C.__acc) return !!(C && C.__acc); C.__acc = 1; var L = C.listFiles.bind(C);
-      C.listFiles = function (site) { return L.apply(null, arguments).then(function (F) { if (!/^msp-(bi|docs)/.test(String(site))) return F; return (F || []).filter(function (f) { var m = /^(\d{3,6})(?:[_-]|__)/.exec(String(f.name)); return !m || api.sees(m[1]) }) }) };
+      C.listFiles = function (site) { return L.apply(null, arguments).then(function (F) { if (!/^msp-(bi|docs)/.test(String(site))) return F; return (F || []).filter(function (f) { var m = /^(\d{3,6})(?:[_-]|__)/.exec(String(f.name)); return !!m && api.sees(m[1]) }) }) };
+      var get=C.getDoc;
+      C.getDoc=function(name){
+        var m=/^msp-p-(\d+)\.json$/.exec(name);
+        if(m&&!api.sees(m[1]))return Promise.reject(Error('Project is not assigned.'));
+        if(policy.denied&&/^msp-(?:index|pinfo|delays|dim|archive|plugin-portfolio)(?:\.json)?$/.test(name))return Promise.resolve(null);
+        return get.apply(C,arguments)
+      };
       return true
     };
     if (!hook()) { var n = 0, iv = setInterval(function () { if (hook() || ++n > 100) clearInterval(iv) }, 50) }

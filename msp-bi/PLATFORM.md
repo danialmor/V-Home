@@ -204,3 +204,9 @@ Run each Node test in msp-bi/tests before publishing.
 Project status → Delete schedule removes the code from the active schedule index after server confirmation. It keeps project registration and archived originals. Schedules accepts a fresh set of versions after deletion, even when the replacement date is earlier. Without a deletion the newest date remains current. Import history lists originals and never imports them on cloud refresh. Use the schedule uploader for files produced externally.
 
 Run node msp-bi/tests/schedule-replace.cjs to exercise deletion, immediate replacement, fresh reads and failed deletion.
+
+## 4.5.0 • Project visibility
+
+Use shared/msp-access.js for session creation, assignment previews and dashboard access. Unknown or removed titles and missing assignments deny ordinary users. An explicit All projects permission requires an assignment. The built-in Director and Deputy titles and four existing company-specific deputy IDs receive current and future projects. New custom titles need explicit configuration. Owner, ecosystem admin and dashboard admin remain privileged. Automatic ticks are computed at runtime and never copied into explicit assignments.
+
+Refresh the session after role changes. The permission preview in Subscriptions is read-only. These checks cover the application. The cloud storage interface still requires independent authenticated authorization before treating client-side controls as a data isolation boundary.

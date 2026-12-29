@@ -1,5 +1,7 @@
 # I — Project Control (msp-bi/)
 
+The shared V-Theme dialog in shared/theme/card.js separates the palette label from the light and dark controls.
+
 > AI-readable record of this platform. Read before redesigning. Keep it current with every release.
 > Version + changelog are generated into `msp-bi/platform.json` by `node tools/platform_meta.js`.
 

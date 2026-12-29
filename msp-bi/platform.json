@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.5.6",
+ "version": "4.5.7",
  "generated": "2026-12-30",
  "changelog": [
+  {
+   "v": "4.5.7",
+   "date": "1405/10/09",
+   "title": "Theme dialog",
+   "items": [
+    "Separate theme controls from the selection label and dim the background behind the picker."
+   ]
+  },
   {
    "v": "4.5.6",
    "date": "1405/10/09",

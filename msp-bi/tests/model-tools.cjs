@@ -1,21 +1,32 @@
-const assert=require('node:assert/strict'),vm=require('node:vm');
-const buttons=[0,1].map(()=>({setAttribute(k,v){this[k]=v}}));
-const frames=[],nodes={'#x3dSchedule':{},'#x3dTools':{appendChild(f){frames.push(f)}},'#x3dF':{addEventListener(){}}};
-const el={querySelector:k=>nodes[k],querySelectorAll:()=>buttons};
-const c={document:{getElementById:()=>true,createElement:type=>({type})},VX3D_SRC:{code:()=>'1234',tasks:()=>[]}};
-c.window=c;
-vm.runInNewContext(require('fs').readFileSync(require('path').join(__dirname,'../build3d.js'),'utf8'),c);
-c.VX3D.ui(el);
-assert.match(el.innerHTML,/id="x3dTools" hidden/);
-assert.match(el.innerHTML,/src="xray.html/);
-assert.equal(frames.length,0);
-buttons[1].onclick();
-assert.equal(nodes['#x3dSchedule'].hidden,true);
-assert.match(frames[0].src,/Construction\/\?tools=1/);
-assert(!frames[0].src.includes('1234'));
-buttons[0].onclick();
-assert(nodes['#x3dTools'].hidden&&!nodes['#x3dSchedule'].hidden);
-buttons[1].onclick();
-assert.equal(frames.length,1);
-assert.equal(buttons[1]['aria-pressed'],'true');
-console.log('PASS: default schedule, lazy simulator, no project identifier, frame reuse');
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const read=name=>fs.readFileSync(__dirname+'/../'+name,'utf8');
+const html=read('index.html'),script=read('build3d.js');
+const c={GS:'0101',addEventListener(){},gsSet:code=>c.GS=code,GH_ON:false,_dPraw:()=>[],
+ ARCH:{codes:{1003:true},deleted:{1004:true}},projectAllowed:code=>code!=='1005',
+ PINFO:{rows:{'0101':{name:'One',floors:3,ug:-2},1002:{name:'Two',floors:0,ug:0},1003:{},1004:{},1005:{}}},
+ FILES:[{code:'0101',snap:1,tasks:[]},{code:'0101',snap:2,tasks:[
+  {n:'خاکبرداری',p:100},{n:'فونداسیون',p:100},{n:'زیرزمین دوم',sum:1,w:'1'},
+  {n:'بتن ریزی ستون',w:'1.1',p:100},{n:'سقف طبقه ۳',p:99},{n:'دیوارچینی طبقه ۲',p:100},
+  {n:'ستون',p:100},{n:'سقف طبقه ۴',p:100},{n:'رنگ طبقه اول',p:1}]},
+  {code:'1005',snap:1,tasks:[{n:'Private'}]}]};
+c.window=c;vm.createContext(c);
+vm.runInContext(html.slice(html.indexOf('window.VX3D_SRC='),html.indexOf('// Project Data determines membership')),c);
+vm.runInContext(script,c);
+const src=c.VX3D_SRC,model=c.VX3D.project;
+assert.equal(src.list().map(x=>x.c).sort().join(','),'0101,1002');
+assert.equal(src.tasks('1005').length,0);
+const p=model(src.code(),src.list().find(x=>x.c===src.code()),src.tasks(src.code()));
+assert.equal(p.basements,2);assert.equal(p.floors,3);assert.equal(p.total,8);
+assert.equal(p.completed.join(','),'excavation:*:*,foundation:*:*,m4:structure:B2:columns,masonry:L2:*');
+assert.equal(p.unplaced.length,2);
+src.set('1005');assert.equal(src.code(),'0101');
+src.set('1002');assert.equal(src.code(),'1002');
+const q=model(src.code(),src.list().find(x=>x.c===src.code()),[{n:'Floor 5 slab',p:100}]);
+assert.equal(q.floors,0);assert.equal(q.basements,0);assert.equal(q.completed.length,0);
+const inferred=model('1002',{},[{n:'L12 column',p:100},{n:'B3 column',p:100},{n:'L12 column',p:45}]);
+assert.equal(inferred.floors,12);assert.equal(inferred.basements,3);
+assert.equal(inferred.completed.join(','),'m4:structure:B3:columns');
+assert.ok(model('1002',{},[]).error);assert.ok(model('1002',{floors:31},[]).error);
+assert.doesNotMatch(script,/xray\.html|tools=1/);
+assert.match(script,/VERTEX-Configurable-Construction\/\?embed=msp-bi/);
+console.log('PASS model scope, floors, WBS ancestry, completed components, latest schedule and project selection');

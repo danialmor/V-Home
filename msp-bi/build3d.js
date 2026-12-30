@@ -1,8 +1,4 @@
-/* VX-189 · Intelligence › 3D model
-   Shows xray.html (Danial's VERTEX X-Ray reference: reference render with progress markers + dynamic X-ray model)
-   and feeds it the selected project's latest schedule: every activity is matched to one of the 39 X-ray activities
-   by its name (Persian/English keywords) and to a level when the name says one (طبقه ۳, زیرزمین, همکف, B2, L05…).
-   Progress per level and activity = average % of the matched schedule activities. Data: window.VX3D_SRC (index.html). */
+/* MSP-BI schedule projection for the shared Construction X-Ray renderer. */
 (function () {
   'use strict';
   var MAP = [
@@ -55,88 +51,145 @@
     return null;
   }
   function keyOf(n) { for (var i = 0; i < MAP.length; i++) if (MAP[i][1].test(n)) return MAP[i][0]; if (FAC.test(n)) return '*facade'; return null }
-  function pct(p) { p = +p || 0; return Math.max(0, Math.min(100, p > 1.0001 ? p : p * 100)) }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
-
-  function project(code) {
-    var T = ((window.VX3D_SRC && VX3D_SRC.tasks(code)) || []).filter(function (t) { return t && !t.sum && t.n }), fl = [], rows = [], other = [];
-    T.forEach(function (t) { var k = keyOf(t.n), f = floorOf(t.n), p = pct(t.p); if (f != null) fl.push(f); if (k) rows.push({ k: k, f: f, p: p, n: t.n }); else other.push({ n: t.n, p: p }) });
-    var up = Math.max.apply(null, [0].concat(fl.filter(function (f) { return f > 0 }))), bs = -Math.min.apply(null, [0].concat(fl.filter(function (f) { return f < 0 })));
-    if (!up) up = 8; if (!bs) bs = 3; up = Math.min(up, 30); bs = Math.min(bs, 10);
-    var lv = []; for (var i = -bs; i <= up; i++) lv.push(i);
-    var acc = {};
-    function add(k, f, p) { var id = f + ':' + k; (acc[id] = acc[id] || []).push(p) }
-    rows.forEach(function (r) {
-      var ks = r.k === '*facade' ? ['northFacade', 'southFacade', 'eastFacade', 'westFacade'] : [r.k];
-      ks.forEach(function (k) {
-        if (/^(excavation|retention|foundation|fireTank)$/.test(k)) return add(k, -bs, r.p);
-        if (k === 'roofGarden') return add(k, up, r.p);
-        if (k === 'lobby' || k === 'landscape') return add(k, 0, r.p);
-        if (r.f != null && r.f >= -bs && r.f <= up) return add(k, r.f, r.p);
-        lv.forEach(function (f) { if (k === 'basementFinish' ? f < 0 : /Facade$/.test(k) ? f >= 0 : true) add(k, f, r.p) });
-      });
-    });
-    var progress = {}; Object.keys(acc).forEach(function (id) { var a = acc[id]; progress[id] = Math.round(a.reduce(function (s, v) { return s + v }, 0) / a.length) });
-    return { upper: up, basement: bs, progress: progress, matched: rows.length, total: T.length, other: other, live: rows.filter(function (r) { return r.p > 0 && r.p < 100 }) };
+  // Convert schedule leaves into Model 04 components. Ambiguous level-specific work
+  // is reported, never repeated on all floors. An incomplete task cannot close a group.
+  const trades = {
+    frame:'structure', roughPlaster:'rough', foamConcrete:'foam', wallTile:'tiles',
+    whitePlaster:'gypsum', ceiling:'knauf', elevator:'lift', roofGarden:'roof',
+    landscape:'yard', basementFinish:'parking', doorsWindows:'doors',
+    mechanical1:'mech',mechanical2:'mech',mechanical3:'mech',
+    electrical1:'elec',electrical2:'elec',electrical3:'elec',
+    northFacade:'facade',southFacade:'facade',eastFacade:'facade',westFacade:'facade','*facade':'facade'
+  };
+  function level(n){
+    n=en(n).replace(/زیر\s+زمین/g,'زیرزمین').replace(/−/g,'-');
+    const words='صفر اول دوم سوم چهارم پنجم ششم هفتم هشتم نهم دهم یازدهم دوازدهم سیزدهم چهاردهم پانزدهم شانزدهم هفدهم هجدهم نوزدهم بیستم'.split(' ');
+    n=n.replace(/(طبقه|زیرزمین|منفی|تراز)\s*([آ-ی]+)/g,(all,k,w)=>words.includes(w)?k+' '+words.indexOf(w):all);
+    const m=/(?:طبقه|تراز|level|floor)\s*([+-]?\d+)|\b(\d+)(?:st|nd|rd|th) floor/i.exec(n);
+    if(m&&!/زیرزمین|منفی|basement/i.test(n))return +(m[1]||m[2]);
+    return /پیلوت|همکف|ground floor/i.test(n)?0:floorOf(n);
   }
-
-  function css() {
-    if (document.getElementById('vx3dCss')) return; var st = document.createElement('style'); st.id = 'vx3dCss';
-    st.textContent = '.x3d .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.x3d .top select{padding:6px 10px;border-radius:10px}.x3d .top span{opacity:.75}' +
-      '.x3d iframe{width:100%;height:min(80vh,800px);min-height:520px;border:0;border-radius:var(--r-l,18px);background:transparent;display:block}' +
-      '.x3d [hidden]{display:none!important}.x3d .model-switch{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}.model-switch button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:8px 14px;cursor:pointer;background:var(--card)}.model-switch button[aria-pressed=true]{background:var(--ink);color:var(--bg1)}.x3d .model-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;color:var(--muted)}.x3d .model-note a{color:var(--ink);text-decoration:underline}' +
-      '.x3d details{margin-top:10px}.x3d details li{margin:2px 0}';
-    document.head.appendChild(st);
+  function packageOf(n){
+    if(/تجهیز کارگاه|site mobili[zs]ation/i.test(n))return null;
+    if(/فوم ?بتن|foam concrete/i.test(n))return 'foam';
+    if(/سقف کاذب|کناف|false ceiling|drywall/i.test(n))return 'knauf';
+    if(/چهارچوب|چارچوب|door frame|window frame/i.test(n))return 'frames';
+    if(FAC.test(n)&&!/نمایش/.test(n))return 'facade';
+    const k=keyOf(n);
+    return trades[k]||k;
   }
-
-  /* the model page takes the dashboard's own colours (light or dark theme) */
-  function theme(fr) {
-    var d = fr.contentDocument; if (!d) return; var cs = getComputedStyle(document.documentElement), bs = getComputedStyle(document.body);
-    function v(n, f) { var x = cs.getPropertyValue(n).trim(); return x || f }
-    var ink = v('--ink', bs.color || '#1f2347'), mut = v('--muted', '#6b7280'), line = v('--line', 'rgba(31,35,71,.13)'), card = v('--card', 'rgba(255,255,255,.7)'), acc = v('--acc', v('--accent', '#6d4aff'));
-    var dark = document.documentElement.classList.contains('dark') || /^(#0|#1|rgb\(\s*[0-3]?\d,)/.test(v('--bg', ''));
-    var st = d.getElementById('vxTheme') || d.head.appendChild(d.createElement('style')); st.id = 'vxTheme';
-    st.textContent = 'body{background:transparent!important;color:' + ink + '!important;font-family:' + bs.fontFamily.replace(/'/g, '"') + '!important}*{font-family:inherit}header{display:none!important}main{height:100vh!important;grid-template-columns:260px 1fr!important}' +
-      'aside{background:' + card + '!important;border:1px solid ' + line + '!important;border-radius:18px;margin:0 10px 0 0}h3,small,#status,#modeHint,aside p,#refNote,#legend{color:' + mut + '!important}b{color:' + acc + '!important}#pct{color:' + acc + '!important}' +
-      'input,select,button{background:' + (dark ? 'rgba(255,255,255,.06)' : '#fff') + '!important;color:' + ink + '!important;border:1px solid ' + line + '!important;border-radius:10px!important}button:hover{filter:brightness(.97)}#referenceMode.active,#modelMode.active{background:' + acc + '!important;color:#fff!important;border-color:' + acc + '!important}' +
-      'input[type=range]{accent-color:' + acc + '}#view{background:' + (dark ? 'radial-gradient(ellipse at center,#172b40,#08111e 72%)' : 'radial-gradient(ellipse at center,rgba(255,255,255,.75),rgba(235,238,250,.35) 75%)') + '!important;border-radius:18px;border:1px solid ' + line + '}' +
-      '#info b{color:' + ink + '!important}#summary{color:' + ink + '}';
+  function part(kind,n){
+    if(kind==='structure'){
+      const matches=[[/ستون|column/i,'columns'],[/تیر(?!چه)|beam/i,'beams'],[/سقف|دال|slab/i,'floor-slab']].filter(pair=>pair[0].test(n));
+      if(matches.length===1)return matches[0][1];
+    }
+    if(kind==='foundation'&&/مگر|blinding/i.test(n))return 'blinding-concrete';
+    if(kind==='retention'&&/انکر|anchor/i.test(n))return 'anchors-and-wales';
+    return '*';
   }
-
-  function ui(el) {
-    css(); var S = window.VX3D_SRC; if (!S) { el.innerHTML = '<div class="card"><p>Project data is not ready yet.</p></div>'; return }
-    var code = S.code(), D = project(code);
-    var studio = 'https://danialmor.github.io/VERTEX-Configurable-Construction/?tools=1&v=0.6.43';
-    el.innerHTML = '<div class="x3d">' +
-      '<div role="group" aria-label="3D model view" class="model-switch">' +
-      '<button type="button" aria-controls="x3dSchedule" aria-pressed="true">Schedule model</button>' +
-      '<button type="button" aria-controls="x3dTools" aria-pressed="false">Model tools</button></div>' +
-      '<div id="x3dTools" hidden><div class="model-note"><small>Simulator files are local. Import and export only affect simulator projects.</small>' +
-      '<a href="' + studio + '" target="_blank" rel="noopener noreferrer">Open simulator ↗</a></div></div>' +
-      '<div id="x3dSchedule">' +
-      '<iframe id="x3dF" title="VERTEX X-Ray" src="xray.html?v=1" translate="no"></iframe>' +
-      (D.other.length ? '<details><summary>' + D.other.length + ' activities not placed on the model</summary><ul>' + D.other.slice(0, 60).map(function (o) { return '<li>' + esc(o.n) + ' · ' + Math.round(o.p) + '%</li>' }).join('') + '</ul></details>' : '') + '</div></div>';
-    var tools = el.querySelector('#x3dTools'), schedule = el.querySelector('#x3dSchedule');
-    var buttons = el.querySelectorAll('.model-switch button'), simulator;
-    function switchView(showTools) {
-      schedule.hidden = showTools;
-      tools.hidden = !showTools;
-      buttons[0].setAttribute('aria-pressed', String(!showTools));
-      buttons[1].setAttribute('aria-pressed', String(showTools));
-      if (showTools && !simulator) {
-        simulator = document.createElement('iframe');
-        simulator.title = 'Construction simulator and model tools';
-        simulator.referrerPolicy = 'no-referrer';
-        simulator.src = studio;
-        tools.appendChild(simulator);
+  function project(code,info,tasks){
+    const leaves=[],parents=new Map(),unplaced=[],groups=new Map();
+    const text=t=>en(t.n).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim();
+    for(const t of tasks)if(t?.sum&&t.w!=null)parents.set(String(t.w),text(t));
+    for(const t of tasks){
+      if(!t||t.sum||!t.n)continue;
+      const names=[text(t)],path=String(t.w||'').split('.');
+      while(path.length>1){path.pop();const n=parents.get(path.join('.'));if(n)names.push(n)}
+      const f=names.map(level).find(x=>x!=null);
+      const kind=names.map(packageOf).find(Boolean);
+      leaves.push({name:t.n,f,kind,part:part(kind,names[0]),done:Number(t.p)>=100});
+    }
+    const known=leaves.map(t=>t.f).filter(Number.isInteger);
+    const number=v=>v==null||String(v).trim()===''?null:Number(en(String(v)));
+    const upper=number(info.floors),below=number(info.ug);
+    const floors=upper??known.reduce((a,b)=>Math.max(a,b),0);
+    const basements=Math.abs(below??known.reduce((a,b)=>Math.min(a,b),0));
+    if((upper==null&&!known.some(f=>f>=0))||!Number.isInteger(floors)||floors<0||floors>30||
+       !Number.isInteger(basements)||basements>10)return {error:'Check Project Data. Enter 0–30 upper floors and 0–10 basements.'};
+    for(const t of leaves){
+      const site=['excavation','foundation','retention','roof','yard'].includes(t.kind);
+      let f=t.f;
+      if(f==null&&t.kind==='parking'&&basements===1)f=-1;
+      if(f==null&&!floors&&!basements)f=0;
+      if(!t.kind||['lobby','security','fireTank','skirting','waterproofPlaster','wallWaterproof','floorWaterproof','tilePlaster'].includes(t.kind)||
+         (!site&&(f==null||f>floors||f< -basements))||(t.kind==='parking'&&f>=0)||(t.kind==='retention'&&!basements)||(t.kind==='facade'&&f<0)){
+        unplaced.push(t.name);continue;
+      }
+      const id=t.kind+':'+(site?'':(f<0?'B'+(-f):f?'L'+f:'G')+':');
+      if(!groups.has(id))groups.set(id,[]);
+      groups.get(id).push(t);
+    }
+    const completed=[];
+    for(const [id,rows] of groups){
+      if(rows.every(t=>t.done)&&rows.some(t=>t.part==='*'))completed.push(id+(id.split(':').length===2?'*:':'')+'*');
+      else for(const p of new Set(rows.map(t=>t.part))){
+        if(p!=='*'&&rows.filter(t=>t.part===p).every(t=>t.done))completed.push('m4:'+id+p);
       }
     }
-    buttons[0].onclick = function () { switchView(false) };
-    buttons[1].onclick = function () { switchView(true) };
-    var fr = el.querySelector('#x3dF');
-    function feed() { try { var X = fr.contentWindow && fr.contentWindow.VertexXRay; if (!X) return false; theme(fr); X.loadProject({ upper: D.upper, basement: D.basement, progress: D.progress }); var s = fr.contentDocument.getElementById('status'); if (s) s.textContent = (S.name(code) || code) + ' · latest schedule'; return true } catch (e) { return false } }
-    fr.addEventListener('load', function () { if (!feed()) setTimeout(feed, 300) });
+    return {code,name:info.name||code,floors,basements,completed,unplaced,total:leaves.length,inferred:upper==null||below==null};
   }
 
-  window.VX3D = { ui: ui, project: project };
+  function applyTheme(frame){
+    const d=frame.contentDocument;if(!d?.body)return;
+    const cs=getComputedStyle(document.documentElement),body=getComputedStyle(document.body);
+    const token=(key,fallback)=>cs.getPropertyValue('--'+key).trim()||fallback;
+    const ink=token('ink',body.color),muted=token('muted',ink),panel=token('glass2',token('card','transparent'));
+    const vars={text:ink,muted,panel,line:token('line','#8884'),bg:'transparent',gold:ink,cyan:ink,
+      'host-font':body.fontFamily,'host-radius':token('r-l','18px'),'host-ink':ink,'host-muted':muted,
+      'host-panel':panel,'host-active':ink,'host-on':token('bg1','#fff'),'host-control':token('glass',panel)};
+    for(const [k,v] of Object.entries(vars))d.body.style.setProperty('--'+k,v,'important');
+    d.documentElement.style.colorScheme=document.documentElement.dataset.theme==='dark'?'dark':'light';
+  }
+  let dispose=()=>{};
+  function ui(el){
+    dispose();
+    const src=window.VX3D_SRC, list=src.list();
+    const code=src.code()||(list.length===1?list[0].c:'');
+    const selection=list.find(x=>x.c===code);
+    el.innerHTML='<div class="x3d"><div class="xbar"><select aria-label="3D project"></select><span role="status"></span></div></div>';
+    const root=el.firstChild,bar=root.firstChild,pick=bar.firstChild,status=bar.lastChild;
+    if(!document.getElementById('vx3dCss')){
+      const style=document.createElement('style');style.id='vx3dCss';
+      style.textContent='.x3d{display:flex;flex-direction:column;height:100%;min-height:440px;gap:8px;padding:4px 8px;box-sizing:border-box}.x3d .xbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}.x3d select{max-width:100%;padding:7px 12px;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:18px;font:inherit}.x3d option{background:var(--bg1)}.x3d iframe{border:0;width:100%;flex:1;min-height:340px;display:block;border-radius:var(--r-l,18px)}.x3d details{max-height:140px;overflow:auto;font-size:12px}.x3d summary{cursor:pointer}';
+      document.head.appendChild(style);
+    }
+    pick.add(new Option('Select project',''));pick.options[0].disabled=true;
+    for(const item of list)pick.add(new Option(item.c+' · '+item.n,item.c));
+    pick.value=selection?code:'';pick.disabled=list.length<=1;
+    pick.onchange=()=>{if(src.list().some(x=>x.c===pick.value))src.set(pick.value)};
+    if(!selection){status.textContent=list.length?'Select a project to view its 3D model.':'No accessible projects.';return}
+    const data=project(code,selection,src.tasks(code));
+    if(data.error){status.textContent=data.error;return}
+    if(data.unplaced.length){
+      const details=document.createElement('details'),summary=document.createElement('summary');
+      summary.textContent=data.unplaced.length+' activities without a matching component or floor';
+      details.append(summary);
+      for(const name of data.unplaced){const line=document.createElement('div');line.textContent=name;details.append(line)}
+      root.append(details);
+    }
+    status.textContent='Loading 3D model…';
+    const frame=document.createElement('iframe');
+    frame.title='Construction X-Ray · '+code;
+    frame.referrerPolicy='no-referrer';
+    frame.src='/VERTEX-Configurable-Construction/?embed=msp-bi&build='+Date.now();
+    const observer=new MutationObserver(()=>{if(frame.isConnected)applyTheme(frame);else dispose()});
+    const fail=()=>{status.textContent='3D model unavailable. Reopen this tab to retry.'};
+    const timeout=setTimeout(fail,25000);
+    dispose=()=>{clearTimeout(timeout);observer.disconnect();frame.onload=null};
+    frame.onload=()=>{
+      clearTimeout(timeout);
+      try{
+        if(!frame.isConnected||!src.list().some(x=>x.c===code))return;
+        const api=frame.contentWindow.VERTEXConstruction;
+        applyTheme(frame);
+        const result=api.showDashboardModel({code,name:selection.n,floors:data.floors,basements:data.basements,completed:data.completed});
+        status.textContent=(data.inferred?'Estimated dimensions · ':'')+data.floors+' upper floors · '+data.basements+' basements · '+
+          (data.total?result.mapped+' completed model components · '+(data.total-data.unplaced.length)+'/'+data.total+' activities matched':'No schedule. Use Preview finished to inspect the design.');
+        observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-vxt','class','style']});
+        observer.observe(document.body,{attributes:true,attributeFilter:['class','style']});
+      }catch(e){fail()}
+    };
+    root.append(frame);
+  }
+  window.VX3D={ui,project,close:()=>dispose()};
 })();

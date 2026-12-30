@@ -2069,6 +2069,7 @@ function projectAllowed(code){
  return !!window.VXACC&&VXACC.sees(String(code))
 }
 function refreshProjects(){
+ if(window.VX3D&&cur==='intel'&&INTEL?.x==='b3d')VX3D.ui(document.getElementById('intelBody'));
  SSIG=PXSIG='~';
  try{syncPX();gsPill();RL.home=RL.plan=''}catch(e){}
  if(window.VXPDATA)VXPDATA.render();
@@ -5244,7 +5245,7 @@ document.addEventListener('input',function(e){var el=e.target;if(!el.classList||
    while it is open, and puts them back before any other tab draws: AI plans and AI screen (Project Control's body),
    AI Planner (#v-aip), Map (Additional information's map) and Mine (a personal space, synced online with the user's settings). */
 var INTEL={x:(function(){try{return localStorage.getItem('vxIntelX')||'plans'}catch(e){return 'plans'}})(),moved:[]};
-function intelRestore(leaving){var sb0=document.getElementById('schedBody');if(sb0)sb0.classList.remove('vxtype');var pm=leaving&&document.querySelector('#segS button[aria-pressed="true"]');if(pm&&(pm.dataset.m==='aip'||pm.dataset.m==='work')){var tl=document.querySelector('#segS button[data-m="tl"]');if(tl)setTimeout(function(){tl.click()},0)}INTEL.moved.forEach(function(m){if(m.ph&&m.ph.parentNode){m.ph.parentNode.insertBefore(m.el,m.ph);m.ph.remove()}if(m.cls)m.el.classList.remove('active','in','inintel')});INTEL.moved=[];var b=document.getElementById('intelBody');if(b)b.innerHTML=''}
+function intelRestore(leaving){if(window.VX3D)VX3D.close();var sb0=document.getElementById('schedBody');if(sb0)sb0.classList.remove('vxtype');var pm=leaving&&document.querySelector('#segS button[aria-pressed="true"]');if(pm&&(pm.dataset.m==='aip'||pm.dataset.m==='work')){var tl=document.querySelector('#segS button[data-m="tl"]');if(tl)setTimeout(function(){tl.click()},0)}INTEL.moved.forEach(function(m){if(m.ph&&m.ph.parentNode){m.ph.parentNode.insertBefore(m.el,m.ph);m.ph.remove()}if(m.cls)m.el.classList.remove('active','in','inintel')});INTEL.moved=[];var b=document.getElementById('intelBody');if(b)b.innerHTML=''}
 function intelMove(el,asView){if(!el)return;var ph=document.createComment('intel-home');el.parentNode.insertBefore(ph,el);INTEL.moved.push({el:el,ph:ph,cls:asView});document.getElementById('intelBody').appendChild(el);if(asView)el.classList.add('active','in','inintel')}
 window.VXMINE_ADD=function(it){return VXNotebook.add(it)};
 document.addEventListener('vx:work-error',function(){toast('Work data could not be confirmed on the server.')});
@@ -5264,7 +5265,7 @@ function intelGo(x){document.documentElement.classList.add('intelon');setTimeout
  if(x==='plans'||x==='screen'){intelMove(document.getElementById('schedBody'));var b=document.querySelector('#segS button[data-m="'+(x==='plans'?'aip':'work')+'"]');if(b){if(b.getAttribute('aria-pressed')==='true'){b.setAttribute('aria-pressed','false')}b.click()}}
  else if(x==='planner'){intelMove(document.getElementById('v-aip'),true);var ah=document.querySelector('#v-aip>.head');if(ah){var ph2=document.createComment('intel-home');ah.parentNode.insertBefore(ph2,ah);INTEL.moved.push({el:ah,ph:ph2});var ih=document.querySelector('#v-intel>.ihead');ih.insertBefore(ah,document.getElementById('segX'));ah.classList.add('ihstats')}try{window.VXAIPLAN&&VXAIPLAN.render&&VXAIPLAN.render()}catch(e){}}
  else if(x==='map'){intelMove(document.getElementById('inBody'));var m=document.querySelector('#segI button[data-i="map"]');if(m)m.click();else try{renderInfo()}catch(e){}}
- else if(x==='weather'){if(window.VXWX)VXWX.ui(document.getElementById('intelBody'))}else if(x==='b3d'){var ib=document.getElementById('intelBody');if(window.VX3D)VX3D.ui(ib);else{ib.innerHTML='<div class="card"><p>Loading the 3D model…</p></div>';var sc=document.createElement('script');sc.src='build3d.js?v=5';sc.onload=function(){if(INTEL.x==='b3d')VX3D.ui(ib)};document.head.appendChild(sc)}}else{var holder=document.createElement('section');document.getElementById('intelBody').replaceChildren(holder);VXNotebook.mount(holder)}var sb=document.getElementById('schedBody');if(sb)sb.classList.toggle('vxtype',x==='screen')}
+ else if(x==='weather'){if(window.VXWX)VXWX.ui(document.getElementById('intelBody'))}else if(x==='b3d'){var ib=document.getElementById('intelBody');if(window.VX3D)VX3D.ui(ib);else{ib.innerHTML='<div class="card"><p>Loading the 3D model…</p></div>';var sc=document.createElement('script');sc.src='build3d.js?v=6';sc.onload=function(){if(INTEL.x==='b3d')VX3D.ui(ib)};document.head.appendChild(sc)}}else{var holder=document.createElement('section');document.getElementById('intelBody').replaceChildren(holder);VXNotebook.mount(holder)}var sb=document.getElementById('schedBody');if(sb)sb.classList.toggle('vxtype',x==='screen')}
 (PL.intel=PL.intel||[]).push(function(){intelGo()});
 function intelFit(){var b=document.getElementById('intelBody');if(!b||cur!=='intel')return;var t=b.getBoundingClientRect().top+(window.scrollY||0);window.scrollTo(0,0);b.style.height=Math.max(320,innerHeight-b.getBoundingClientRect().top-18)+'px'}
 addEventListener('resize',function(){clearTimeout(intelFit.t);intelFit.t=setTimeout(intelFit,120)});
@@ -6470,8 +6471,21 @@ var _dsAIP=drawSched;drawSched=function(){if(sf.m==='work'){var b=$('#schedBody'
 window.__vxP=function(c){try{var L=dSnaps(String(c));return L.length?L[L.length-1]:(FILES.filter(function(P){return P.code===String(c)})[0]||null)}catch(e){return null}};
 window.vxStructChanged=function(){try{SSIG='~';if(cur==='sched')drawSched();if(cur==='dash')renderDash()}catch(e){}};
 /* VX-189: data for the 3D activity model (build3d.js) */
-window.VX3D_SRC={code:function(){try{var x=gsX();if(x)return String(x.uid)}catch(e){}try{return String((gsList()[0]||{}).uid||'')}catch(e){return ''}},name:function(c){try{var x=gsList().filter(function(q){return String(q.uid)===String(c)})[0];return x?x.n:c}catch(e){return c}},
- tasks:function(c){try{var L=FILES.filter(function(P){return P.code===String(c)}).sort(function(a,b){return (b.snap||0)-(a.snap||0)});return L.length?(L[0].tasks||[]):[]}catch(e){return []}},list:function(){try{return gsList().map(function(x){return {c:String(x.uid),n:x.n}})}catch(e){return []}},set:function(v){try{gsSet(v)}catch(e){}}};
+window.VX3D_SRC={
+ code:function(){return GS==='all'?'':String(GS)},
+ list:function(){
+  try{return projectRegistry().filter(x=>!x.arch&&!x.deleted&&/^\d{3,6}$/.test(x.uid)&&PINFO.rows[x.uid]&&projectAllowed(x.uid)).map(x=>{
+   var row=PINFO.rows[x.uid];return {c:x.uid,n:x.n,floors:row.floors,ug:row.ug}
+  })}catch(e){return []}
+ },
+ tasks:function(c){
+  if(!this.list().some(x=>x.c===c))return [];
+  var latest=FILES.filter(p=>String(p.code)===c&&Array.isArray(p.tasks)).sort((a,b)=>(b.snap||0)-(a.snap||0))[0];
+  return latest?latest.tasks:[]
+ },
+ set:function(c){if(this.list().some(x=>x.c===c))gsSet(c)}
+};
+window.addEventListener('vx-schedules-ready',function(){if(window.VX3D&&cur==='intel'&&INTEL.x==='b3d')VX3D.ui(document.getElementById('intelBody'))});
 function projectRegistry(scheduleByCode){
  var seen=Object.create(null),out=[];
  function add(c,label,other,sched){

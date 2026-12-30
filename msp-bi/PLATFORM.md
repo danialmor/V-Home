@@ -2,6 +2,8 @@
 
 The shared V-Theme dialog in shared/theme/card.js separates the palette label from the light and dark controls.
 
+Activity tree settings follow the signed-in user and subscription. Weight Factor displays imported values or a complete child total. Custom cell values stay on the device.
+
 The full S-curve uses numeric calendar months and year markers. Two independent checkboxes label cumulative plan and actual data, excluding forecast values.
 > AI-readable record of this platform. Read before redesigning. Keep it current with every release.
 > Version + changelog are generated into `msp-bi/platform.json` by `node tools/platform_meta.js`.

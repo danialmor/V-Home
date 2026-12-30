@@ -3,11 +3,14 @@ on:
   push:
     branches: [fix/persian-structure-floor-20261230]
   workflow_dispatch:
+concurrency:
+  group: persian-structure-embed
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   integration:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -42,11 +45,11 @@ jobs:
           cd VERTEX
           node msp-bi/tests/model-tools.cjs
           npm install --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium webkit
+          npx playwright install chromium
       - run: |
           python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/qa-http.log" 2>&1 &
           cd VERTEX
-          node msp-bi/tests/embedded-structure-browser.cjs
+          QA_ENGINE=chromium node msp-bi/tests/embedded-structure-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

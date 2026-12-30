@@ -30,3 +30,20 @@ assert.ok(model('1002',{},[]).error);assert.ok(model('1002',{floors:31},[]).erro
 assert.doesNotMatch(script,/xray\.html|tools=1/);
 assert.match(script,/VERTEX-Configurable-Construction\/\?embed=msp-bi/);
 console.log('PASS model scope, floors, WBS ancestry, completed components, latest schedule and project selection');
+const frame=model('1002',{floors:7,ug:1},[
+ {n:'اسکلت',w:'3',sum:true},
+ {n:'ستون و سقف',w:'3.2',sum:true},
+ {n:'طبقه + ۳',w:'3.2.5'},
+ {n:'ستون',w:'3.2.5.1',sum:true},
+ {n:'بتن ریزی',w:'3.2.5.1.1',p:100},
+ {n:'سقف',w:'3.2.5.2',p:'۴۵٪'},
+ {n:'اسکلت طبقه چهارم',p:0},{n:'ستون زیر زمین اول',p:100},
+ {n:'سقف طبقه سه',p:40},{n:'اسکلت طبقه +۲',p:100},
+ {n:'اسکلت همکف',p:100},{n:'سقف کاذب طبقه پنجم',p:100}]);
+assert.equal(frame.structure.map(r=>r.level).join(','),'L3,L3,L4,B1,L3,L2,G');
+assert.equal(frame.structure[1].progress,45);
+assert.ok(frame.completed.includes('m4:structure:L3:columns'));
+assert.ok(!frame.completed.some(id=>id.includes(':L3:floor-slab')||id.includes(':L4:')));
+const outline=model('1002',{floors:6,ug:0},[{n:'ستون طبقه سوم',lv:1,sum:true},{n:'بتن ریزی',lv:2,p:100}]);
+assert.equal(outline.completed.join(','),'m4:structure:L3:columns');
+console.log('PASS structural floor 3, signed levels, WBS, outline, partial slab and future work');

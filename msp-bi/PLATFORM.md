@@ -1,5 +1,7 @@
 # I — Project Control (msp-bi/)
 
+Embedded 3D structural rows carry schedule progress and WBS per level. Signed Persian floor numbers and summary context determine the level. Only completed model components enter the actual projection.
+
 Saved AI plan tables keep WBS branches together when sorting and filtering. Filters are per plan. Legacy snapshots discard stale filters and support the same level controls.
 
 Saved AI plan activity lists expand independently and immediately. Each account stores its display preferences separately from shared plan documents.

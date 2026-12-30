@@ -64,10 +64,20 @@
   function level(n){
     n=en(n).replace(/زیر\s+زمین/g,'زیرزمین').replace(/−/g,'-');
     const words='صفر اول دوم سوم چهارم پنجم ششم هفتم هشتم نهم دهم یازدهم دوازدهم سیزدهم چهاردهم پانزدهم شانزدهم هفدهم هجدهم نوزدهم بیستم'.split(' ');
-    n=n.replace(/(طبقه|زیرزمین|منفی|تراز)\s*([آ-ی]+)/g,(all,k,w)=>words.includes(w)?k+' '+words.indexOf(w):all);
-    const m=/(?:طبقه|تراز|level|floor)\s*([+-]?\d+)|\b(\d+)(?:st|nd|rd|th) floor/i.exec(n);
-    if(m&&!/زیرزمین|منفی|basement/i.test(n))return +(m[1]||m[2]);
-    return /پیلوت|همکف|ground floor/i.test(n)?0:floorOf(n);
+    const cardinal='صفر یک دو سه چهار پنج شش هفت هشت نه ده یازده دوازده سیزده چهارده پانزده شانزده هفده هجده نوزده بیست'.split(' ');
+    n=n.replace(/طبقه[‌ ]*ی(?=\s)/g,'طبقه').replace(/([+-])\s+(?=\d)/g,'$1')
+      .replace(new RegExp('(طبقه|زیرزمین|منفی|تراز|سقف|ستون)\\s*('+words.concat(cardinal).join('|')+')(?![آ-ی])','g'),(all,k,w)=>{
+        const i=Math.max(words.indexOf(w),cardinal.indexOf(w));
+        return i<0?all:k+' '+i;
+      });
+    if(/زیرزمین|منفی|basement/i.test(n))return floorOf(n);
+    if(/پیلوت|همکف|ground floor/i.test(n))return 0;
+    const m=/(?:طبقه|تراز|level|floor|\bL)\s*([+-]?\d+)(?![\d.٫])|\b(\d+)(?:st|nd|rd|th) floor/i.exec(n);
+    if(m)return +(m[1]||m[2]);
+    const structural=/(?:سقف|ستون|اسکلت|دال|slab|columns?|frame)\s*([+-]?\d+)(?=\s|$|[)،])/i.exec(n);
+    if(structural)return +structural[1];
+    const signed=/(?:^|\s|\()([+-]\d+)(?=\s|$|[)،])/.exec(n);
+    return signed?+signed[1]:/\bB\s*\d+/i.test(n)?floorOf(n):null;
   }
   function packageOf(n){
     if(/تجهیز کارگاه|site mobili[zs]ation/i.test(n))return null;
@@ -88,16 +98,31 @@
     return '*';
   }
   function project(code,info,tasks){
-    const leaves=[],parents=new Map(),unplaced=[],groups=new Map();
+    const leaves=[],parents=new Map(),unplaced=[],groups=new Map(),structure=[];
     const text=t=>en(t.n).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim();
-    for(const t of tasks)if(t?.sum&&t.w!=null)parents.set(String(t.w),text(t));
+    const wbs=t=>en(String(t?.w??'')).trim().replace(/\s*\.\s*/g,'.');
+    const branches=new Set();
     for(const t of tasks){
-      if(!t||t.sum||!t.n)continue;
-      const names=[text(t)],path=String(t.w||'').split('.');
+      let key=wbs(t);
+      while(key.includes('.')){key=key.slice(0,key.lastIndexOf('.'));branches.add(key)}
+    }
+    const summary=t=>t.sum||branches.has(wbs(t));
+    for(const t of tasks)if(t&&summary(t)&&wbs(t))parents.set(wbs(t),text(t));
+    const stack=[];
+    for(const t of tasks){
+      if(!t||!t.n)continue;
+      const depth=Number(t.lv??t.d);
+      while(stack.length&&(!Number.isFinite(depth)||stack.at(-1).depth>=depth))stack.pop();
+      if(summary(t)){if(Number.isFinite(depth))stack.push({depth,n:text(t)});continue}
+      const names=[text(t)],path=wbs(t).split('.');
       while(path.length>1){path.pop();const n=parents.get(path.join('.'));if(n)names.push(n)}
+      if(!wbs(t))names.push(...stack.slice().reverse().map(x=>x.n));
       const f=names.map(level).find(x=>x!=null);
       const kind=names.map(packageOf).find(Boolean);
-      leaves.push({name:t.n,f,kind,part:part(kind,names[0]),done:Number(t.p)>=100});
+      const component=kind==='structure'?names.map(n=>part(kind,n)).find(k=>k!=='*')||'*':part(kind,names[0]);
+      const value=Number(en(String(t.p??0)).replace(/[٪%]/g,'').replace('٫','.'));
+      const progress=Number.isFinite(value)?Math.min(100,Math.max(0,value)):0;
+      leaves.push({name:t.n,w:wbs(t),f,kind,part:component,progress,done:progress===100});
     }
     const known=leaves.map(t=>t.f).filter(Number.isInteger);
     const number=v=>v==null||String(v).trim()===''?null:Number(en(String(v)));
@@ -116,6 +141,7 @@
         unplaced.push(t.name);continue;
       }
       const id=t.kind+':'+(site?'':(f<0?'B'+(-f):f?'L'+f:'G')+':');
+      if(t.kind==='structure')structure.push({level:id.split(':')[1],name:t.name,w:t.w,progress:t.progress,part:t.part});
       if(!groups.has(id))groups.set(id,[]);
       groups.get(id).push(t);
     }
@@ -126,7 +152,7 @@
         if(p!=='*'&&rows.filter(t=>t.part===p).every(t=>t.done))completed.push('m4:'+id+p);
       }
     }
-    return {code,name:info.name||code,floors,basements,completed,unplaced,total:leaves.length,inferred:upper==null||below==null};
+    return {code,name:info.name||code,floors,basements,completed,structure,unplaced,total:leaves.length,inferred:upper==null||below==null};
   }
 
   function applyTheme(frame){
@@ -182,7 +208,7 @@
         if(!frame.isConnected||!src.list().some(x=>x.c===code))return;
         const api=frame.contentWindow.VERTEXConstruction;
         applyTheme(frame);
-        const result=api.showDashboardModel({code,name:selection.n,floors:data.floors,basements:data.basements,completed:data.completed});
+        const result=api.showDashboardModel({code,name:selection.n,floors:data.floors,basements:data.basements,completed:data.completed,structure:data.structure});
         status.textContent=(data.inferred?'Estimated dimensions · ':'')+data.floors+' upper floors · '+data.basements+' basements · '+
           (data.total?result.mapped+' completed model components · '+(data.total-data.unplaced.length)+'/'+data.total+' activities matched':'No schedule. Use Preview finished to inspect the design.');
         observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-vxt','class','style']});

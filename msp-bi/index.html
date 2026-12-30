@@ -1282,11 +1282,11 @@ html.app-mail #projSel,html.app-mail .pjsel{display:none!important}
 .conns a{font-size:12px;color:inherit;text-decoration:underline}
 .nm2{display:inline-flex;flex-direction:column;line-height:1.3;min-width:0;vertical-align:middle}.nm2 .nme{font-family:Inter,'Segoe UI',system-ui,sans-serif;font-weight:700;letter-spacing:.01em;unicode-bidi:isolate;text-align:start}.dch .nm2{line-height:1.15}.dch .nm2 .nme{font-size:.95em}.dhtt2{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15}.dhtt2>small:first-child{font-size:10.5px!important;letter-spacing:.06em}.dhtt2 h2{margin:0;text-align:center;font-size:clamp(18px,1.6vw,24px)!important;white-space:nowrap;line-height:1.2}.dhtt2 h2 span{font-size:.5em!important}.dhtt2 small.dhfa{font-size:13px!important;font-weight:600;color:var(--dmut)!important;line-height:1.3}.dhtt2 small:last-child:not(.dhfa){font-size:10.5px}.dsnap{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:1px 4px;line-height:1.4;background:var(--glass2,#fff);color:inherit;max-width:100%}.dsnapn{display:block;font-style:normal;font-size:10.5px;color:var(--muted);font-weight:500}.nm2 .nml{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pcd{font-style:normal;font:600 10.5px/1.6 ui-monospace,Menlo,monospace;padding:0 6px;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);letter-spacing:.02em}.nm2 .nmf{font-size:.82em;font-weight:500;color:var(--muted,#667)}h3 .nm2,h2 .nm2{display:flex}
 /* Only the text rotates. The anchor stays on the same horizontal axis as the bar. */
-.tl .axh.axv{position:relative;height:164px;min-width:0}
+.tl .axh.axv{position:relative;height:var(--axis-height,88px);min-width:0}
 .tl .tl-anchor{position:absolute;width:0;display:flex;justify-content:center;bottom:0;writing-mode:horizontal-tb}
 .tl .tl-anchor>span{flex:none;white-space:nowrap;line-height:1.15;writing-mode:vertical-rl;transform:rotate(180deg);color:var(--ink)}
-.tl .tl-anchor.guide{top:22px;bottom:auto}
-.tl .tl-anchor.guide>span{background:#14181a;color:white;padding:4px 2px;border-radius:4px;font-weight:600}
+.tl .tl-anchor.guide{top:0;bottom:auto}
+.tl .tl-anchor.guide>span{writing-mode:horizontal-tb;transform:none;background:#14181a;color:white;padding:2px 4px;border-radius:4px;font-weight:600}
 .tl .tl-anchor.quarter>span,.tl .tl-anchor.now>span{background:var(--yellow,#f2b640);color:#14181a}
 .tl .tl-anchor.now{top:0;bottom:auto}
 .tl .tl-anchor.now>span{writing-mode:horizontal-tb;transform:none;padding:2px 6px;border-radius:4px;font-weight:700}
@@ -5570,6 +5570,23 @@ function tlCaptionPositions(width,positions,gap,priority){
   last=x;return true
  })
 }
+// Fit the guide captions on one line. The dashed lines stay at their exact dates.
+function tlGuideCenters(width,positions,sizes){
+ var gap=4,out=[],edge=0;
+ // Start from today so closely spaced labels expand to both sides of it.
+ positions=positions.slice();
+ positions[0]=Math.min(positions[0],positions[1]-100*((sizes[0]+sizes[1])/2+gap)/width);
+ sizes.forEach(function(size,i){
+  out[i]=Math.max(positions[i]*width/100,edge+size/2);
+  edge=out[i]+size/2+gap
+ });
+ edge=width;
+ for(var i=sizes.length-1;i>=0;i--){
+  out[i]=Math.min(out[i],edge-sizes[i]/2);
+  edge=out[i]-sizes[i]/2-gap
+ }
+ return out
+}
 var tlObserver;
 function fitProjectTimeline(el){
  if(tlObserver)tlObserver.disconnect();
@@ -5584,16 +5601,24 @@ function fitProjectTimeline(el){
   var priority=months.map(function(m){return /[0-9۰-۹٠-٩]{4}/.test(m.textContent)});
   var show=tlCaptionPositions(width,months.map(percent),dense?13:17,priority);
   months.forEach(function(m,i){m.classList.toggle('year',priority[i]);m.style.display=show[i]?'':'none'});
-  var prev=-10;
-  guides.forEach(function(g,i){
-   var x=Math.min(width-10-(guides.length-1-i)*20,Math.max(prev+20,percent(g)*width/100));
-   g.style.insetInlineStart=x+'px';prev=x
+  var labels=[guides[0],axis.querySelector('.now'),guides[1],guides[2]];
+  var sizes=labels.map(function(g){return g.firstElementChild.offsetWidth});
+  var scale=Math.min(1,width/(sizes.reduce(function(a,b){return a+b},0)+12));
+  var centers=tlGuideCenters(width/scale,labels.map(percent),sizes);
+  var monthHeight=months.reduce(function(h,m){return Math.max(h,m.offsetHeight)},0);
+  var guideHeight=labels.reduce(function(h,g){return Math.max(h,g.firstElementChild.offsetHeight)},0);
+  labels.forEach(function(g,i){
+   g.style.insetInlineStart=centers[i]*scale+'px';
+   g.style.transform='scale('+scale+')'
   });
-  var today=axis.querySelector('.now'),half=today.firstElementChild.offsetWidth/2;
-  today.style.insetInlineStart=Math.max(half,Math.min(width-half,percent(today)*width/100))+'px'
+  axis.style.setProperty('--axis-height',Math.max(44,monthHeight+guideHeight+5)+'px')
  }
  layout();
- if(typeof ResizeObserver==='function'){tlObserver=new ResizeObserver(layout);tlObserver.observe(axis)}
+ if(typeof ResizeObserver==='function'){
+  tlObserver=new ResizeObserver(layout);
+  tlObserver.observe(axis);
+  axis.querySelectorAll('.tl-anchor>span').forEach(function(span){tlObserver.observe(span)})
+ }
 }
 var _gsTree=treeHtml;treeHtml=function(a){if(!gsOn())return _gsTree(a);var keep=S;S=S.filter(gIn);try{return _gsTree(a)}finally{S=keep}};
 function gsProjF(){var G='all';[].forEach.call(document.querySelectorAll('#v-proj [data-pvopen]'),function(r){r.hidden=G!=='all'&&r.dataset.pvopen!==G})}

@@ -73,3 +73,15 @@ for(const clientWidth of [375,1280]){
  assert.deepEqual(shown,rows);
 }
 console.log('PASS narrow and wide project pagination');
+for(const width of [240,480,1080]){
+ for(const positions of [[1,2,3,4],[42,44,46,50],[93,96,98,99]]){
+  const sizes=[48,38,48,62],xs=env.tlGuideCenters(width,positions,sizes);
+  xs.forEach((x,i)=>{
+   assert(x>=sizes[i]/2&&x+sizes[i]/2<=width);
+   if(i)assert(x-xs[i-1]>=(sizes[i-1]+sizes[i])/2+4);
+  });
+ }
+}
+assert(html.includes('monthHeight+guideHeight+5'));
+assert(!html.includes('.tl .axh.axv{position:relative;height:164px'));
+console.log('PASS compact timeline captions at both edges and around today');

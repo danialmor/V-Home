@@ -1,5 +1,7 @@
 # I — Project Control (msp-bi/)
 
+Project Control timeline fits every schedule into one shared horizontal scale. On narrow cards dates stack above bars. Month captions thin as needed while gridlines and day guides keep their positions. Pages divide projects only.
+
 Embedded 3D structural rows carry schedule progress and WBS per level. Signed Persian floor numbers and summary context determine the level. Only completed model components enter the actual projection.
 
 Saved AI plan tables keep WBS branches together when sorting and filtering. Filters are per plan. Legacy snapshots discard stale filters and support the same level controls.

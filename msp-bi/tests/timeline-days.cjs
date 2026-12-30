@@ -41,3 +41,35 @@ for(const day of [-30,30,q]){
 env.window.VX_CAL='greg';env.dToday=()=>Date.UTC(2027,10,30);
 assert.equal(env.jd(env.tlQuarter()),'2028/02/29');
 console.log('PASS A250',months.length,'months, 3 guides, Jalali rollover and Gregorian leap day');
+vm.runInNewContext(html.slice(html.indexOf('function tlCaptionPositions'),html.indexOf('var _gsTree=')),env);
+for(const width of [240,320,480,768,1024,1440]){
+ for(const n of [12,28,72,144]){
+  const positions=Array.from({length:n},(_,i)=>(i+0.5)*100/n);
+  const gap=width<n*17?13:17,priority=positions.map((_,i)=>!(i%12));
+  const mask=env.tlCaptionPositions(width,positions,gap,priority);
+  const xs=positions.filter((_,i)=>mask[i]).map(p=>p*width/100);
+  assert(xs.length>0&&xs.every((x,i)=>x>=gap/2&&x<=width-gap/2&&(!i||x-xs[i-1]>=gap-1e-8)));
+ }
+}
+env.window.VX_CAL='jal';env.dToday=()=>Date.UTC(2026,11,29);
+env.PX=[];env.S=[{id:1,n:'Long',s:-2200,e:100,kids:[]},{id:2,n:'Future',s:40,e:1640,kids:[]}];
+drawTl(el);
+for(const day of [-2200,100,40,1640])assert(el.innerHTML.includes('>'+env.jd(day)+'</bdi>'));
+const spans=[...el.innerHTML.matchAll(/class="pl2"[^>]+style="inset-inline-start:([\d.]+)%;width:([\d.]+)%/g)];
+assert.equal(spans.length,2);
+for(const [,x,w] of spans)assert(+x>0&&+w>0&&+x+(+w)<100);
+assert(!html.includes('axisMin=24')&&!html.includes('.tl.tlfree{overflow-x:auto'));
+assert(html.includes('@container (max-width:660px)'));
+console.log('PASS full project spans, date labels and caption spacing at six axis widths');
+env.window=env;env.innerHeight=820;
+vm.runInNewContext(lines.find(line=>line.startsWith('function tlPageSlice(')),env);
+for(const clientWidth of [375,1280]){
+ const rows=Array.from({length:21},(_,i)=>i),shown=[];
+ for(env.tlPg=0;shown.length<rows.length;env.tlPg++){
+  const page=env.tlPageSlice(rows,{clientWidth,getBoundingClientRect:()=>({top:260})});
+  assert(page.length&&env.tlPageSlice.bar.includes('data-tlpg='));
+  shown.push(...page);
+ }
+ assert.deepEqual(shown,rows);
+}
+console.log('PASS narrow and wide project pagination');

@@ -1,5 +1,7 @@
 # I — Project Control (msp-bi/)
 
+The embedded 3D schedule mapper recognizes Persian ezafe floor labels without modifying the original activity name. Completed columns and beams appear in the actual model; partial slab activities remain visible in the list without completing geometry. A two-project Chromium integration fixture exercises the shared standalone renderer, switching projects, and light/dark theme inheritance.
+
 The timeline header follows the measured height of the visible month names and a single row of date guides, including after font and language changes.
 
 Project Control timeline fits every schedule into one shared horizontal scale. On narrow cards dates stack above bars. Month captions thin as needed while gridlines and day guides keep their positions. Pages divide projects only.

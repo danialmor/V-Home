@@ -335,7 +335,7 @@
     }
   }
   VXRecords.read('msp-aiplans').then(showSaved).catch(()=>console.warn('AI plans unavailable'));
-  async function persist(code,add,remove,hidden){
+  async function persist(code,add,remove){
     var d=await VXRecords.change('msp-aiplans',function(data){
       data=data||{plans:{}};
       if(!data.plans)throw Error('Invalid plan data');
@@ -347,7 +347,6 @@
         data.plans[code]=(data.plans[code]||[]).filter(p=>p.id!==remove);
         (data.del=data.del||{})[remove]=1
       }
-      if(hidden)(data.hid=data.hid||{})[hidden]=!data.hid[hidden];
       return data
     });
     showSaved(d)
@@ -383,7 +382,7 @@
   }
   document.addEventListener('click', function (e) { var g = e.target.closest && e.target.closest('tr[data-spg]'); if (!g) return; var k = g.dataset.spg.split('|'), id = k[0], w = k[1], tb = g.closest('tbody'), shut = !g.classList.contains('shut'); g.classList.toggle('shut', shut); g.cells[0].textContent = (shut ? '▸ ' : '▾ ') + w;
     [].forEach.call(tb.querySelectorAll('tr[data-anc]'), function (r) { var A = (r.dataset.anc || '').split(' '); r.hidden = A.some(function (a) { var h = tb.querySelector('tr[data-spg="' + id + '|' + a + '"]'); return h && h.classList.contains('shut') }) }) });
-  var sts = document.createElement('style'); sts.textContent = '#aipSaved .sptree thead th{position:sticky;top:0;z-index:2;background:var(--t-surface,var(--bg1,#fff))}html[data-theme=dark] #aipSaved .sptree thead th{background:var(--t-surface,#111)}#aipSaved .sptree td{border-bottom:1px solid var(--line)}'; document.head.appendChild(sts);
+  var sts = document.createElement('style'); sts.textContent = '#aipSaved [data-plan-activities][hidden],#aipSaved .aipv [hidden]{display:none!important}#aipSaved .sptree thead th{position:sticky;top:0;z-index:2;background:var(--t-surface,var(--bg1,#fff))}html[data-theme=dark] #aipSaved .sptree thead th{background:var(--t-surface,#111)}#aipSaved .sptree td{border-bottom:1px solid var(--line)}'; document.head.appendChild(sts);
 
   /* saved panel viewer: same folding as the AI Planner, per saved plan */
   function vvis(root) { var C = {}; [].forEach.call(root.querySelectorAll('.at tr.g.vcol[data-gp]'), function (g) { C[g.dataset.gp] = 1 });
@@ -393,16 +392,66 @@
     var mh = e.target.closest('[data-msh]'); if (mh) { var mb = root.querySelector('.msb'); if (mb) { mb.hidden = !mb.hidden; var bb = mh.querySelector('b'); if (bb) bb.textContent = (mb.hidden ? '▸' : '▾') + ' Milestones summary' } return }
     var lv = e.target.closest('[data-vlv]'); if (lv) { var n = +lv.dataset.vlv; [].forEach.call(root.querySelectorAll('.at tr.g[data-gp]'), function (g) { g.classList.toggle('vcol', !!n && g.dataset.gp.split('.').length >= n) }); vvis(root); return }
     var g = e.target.closest('.at tr.g[data-gp]'); if (g) { g.classList.toggle('vcol'); vvis(root) } });
+  // Disclosure is a viewer preference. Never rewrite a shared schedule to open it.
+  const visibility=new Map(), touched=new Set();
+  function setExpanded(button,expanded){
+    const body=button.closest('[data-plan-card]').querySelector('[data-plan-activities]');
+    body.hidden=!expanded;
+    button.setAttribute('aria-expanded',String(expanded));
+    button.textContent=expanded?'Hide activities':'Show activities';
+  }
+  async function viewDocument(){
+    try{
+      const owner=VXRecords.scope();
+      const [tenant,user,subscription]=JSON.parse(owner);
+      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([tenant,user,subscription])));
+      return {owner,name:'msp-plan-view-'+Array.from(new Uint8Array(bytes).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('')};
+    }catch(e){return null}
+  }
+  const viewer=viewDocument();
+  viewer.then(async doc=>{
+    if(!doc)return;
+    const record=await VXRecords.read(doc.name,doc.owner);
+    for(const [key,value] of Object.entries(record?.expanded||{})){
+      if(!touched.has(key)&&typeof value==='boolean')visibility.set(key,value);
+    }
+    document.querySelectorAll('#aipSaved [data-apo]').forEach(button=>{
+      const key=button.dataset.apo;
+      if(!touched.has(key)&&visibility.has(key))setExpanded(button,visibility.get(key));
+    });
+  }).catch(()=>console.warn('Using current session for saved plan visibility.'));
+  async function remember(key,expanded){
+    const doc=await viewer;
+    if(!doc||visibility.get(key)!==expanded)return;
+    await VXRecords.change(doc.name,data=>{
+      const record=data||{};
+      record.expanded={...record.expanded,[key]:expanded};
+      return record;
+    },doc.owner);
+  }
+  function toggleActivities(button){
+    const key=button.dataset.apo, expanded=button.getAttribute('aria-expanded')!=='true';
+    touched.add(key);
+    visibility.set(key,expanded);
+    setExpanded(button,expanded);
+    remember(key,expanded).catch(()=>{
+      if(typeof toast==='function')toast('View changed. The server could not save this preference.');
+    });
+  }
   function saved(sel) { LASTSEL = sel; var codes = sel ? [String(sel.uid)] : Object.keys(SV.plans), L = []; codes.forEach(function (c) { (SV.plans[c] || []).forEach(function (p) { L.push(p) }) }); L.sort(function (a, b) { return b.at - a.at });
     var h = '<div class="card" id="aipSaved"><h2>AI plans' + (sel ? ' — ' + esc(sel.n) : '') + '</h2>';
     if (!L.length) return h + '<p class="mut">No saved plans' + (sel ? ' for this project' : '') + ' yet. Make one in the <b>AI Planner</b> tab and press <b>Save plan to Project Control</b>.</p></div>';
-    return h + L.map(function (p) { var open = (SV.hid || {})[p.id]; return '<div style="border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;background:var(--glass2)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(p.title) + '</b><span class="pl g" style="padding:2px 8px;border-radius:999px;background:#dcfae6;color:#067647;font-size:11.5px">' + esc(p.code + ' · ' + p.proj) + '</span>' + (p.method ? '<small style="opacity:.7">' + esc(MN[p.method] || p.method) + '</small>' : '') + (p.want ? '<small style="opacity:.7">· recovers ' + p.got + ' of ' + p.want + ' d</small>' : '') + '<small style="opacity:.6">· saved ' + jd(p.at) + (p.by ? ' by ' + esc(p.by) : '') + '</small><span style="flex:1"></span><button type="button" class="mini2" data-apo="' + p.id + '">' + (open ? 'Show activities' : 'Hide activities') + '</button><button type="button" class="mini2" data-apx="' + p.code + ':' + p.id + '">Delete</button></div>'
+    return h + L.map(function (p) { var key=JSON.stringify([String(p.code),String(p.id)]);
+      var expanded=visibility.get(key)??!(SV.hid||{})[p.id];
+      return '<div data-plan-card style="border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;background:var(--glass2)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(p.title) + '</b><span class="pl g" style="padding:2px 8px;border-radius:999px;background:#dcfae6;color:#067647;font-size:11.5px">' + esc(p.code + ' · ' + p.proj) + '</span>' + (p.method ? '<small style="opacity:.7">' + esc(MN[p.method] || p.method) + '</small>' : '') + (p.want ? '<small style="opacity:.7">· recovers ' + p.got + ' of ' + p.want + ' d</small>' : '') + '<small style="opacity:.6">· saved ' + jd(p.at) + (p.by ? ' by ' + esc(p.by) : '') + '</small><span style="flex:1"></span><button type="button" class="mini2" data-apo="' + esc(key) + '" aria-expanded="' + expanded + '">' + (expanded ? 'Hide activities' : 'Show activities') + '</button><button type="button" class="mini2" data-apx="' + esc(p.code + ':' + p.id) + '">Delete</button></div>'
+      + '<div data-plan-activities' + (expanded ? '' : ' hidden') + '>'
       + (p.ms && p.ms.length && !p.html ? '<table class="tbl" style="margin-top:8px;font-size:12px"><thead><tr><th>Milestone</th><th style="color:#b42318">First plan</th><th>Current plan</th><th style="color:#067647">New plan</th><th>Days recovered</th></tr></thead><tbody>' + p.ms.map(function (m) { return '<tr><td>' + esc(m[0]) + '</td><td style="color:#b42318">' + jd(m[1]) + '</td><td>' + jd(m[2]) + '</td><td style="color:#067647;font-weight:600">' + jd(m[3]) + '</td><td>' + (m[4] || 0) + ' d</td></tr>' }).join('') + '</tbody></table>' : '') + (p.note ? '<p class="mut" style="font-size:12px;margin:6px 0 0">' + esc(p.note) + '</p>' : '')
-      + (!open ? (p.html ? '<div class="aipv" data-pid="' + p.id + '"><div class="acts"><button type="button" data-vlv="1">Level 1</button><button type="button" data-vlv="2">Level 2</button><button type="button" data-vlv="3">Level 3</button><button type="button" data-vlv="0">Expand all</button></div>' + p.html + '</div>' : p.rows.length ? tree(p) : '') : '') + '</div>' }).join('') + '</div>' }
+      + (p.html ? '<div class="aipv" data-pid="' + esc(p.id) + '"><div class="acts"><button type="button" data-vlv="1">Level 1</button><button type="button" data-vlv="2">Level 2</button><button type="button" data-vlv="3">Level 3</button><button type="button" data-vlv="0">Expand all</button></div>' + p.html + '</div>' : p.rows?.length ? tree(p) : '<p class="mut">No activities were saved in this plan.</p>') + '</div></div>' }).join('') + '</div>' }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-apo],[data-apx]'); if (!b) return;
-    if (!b.dataset.apo && !confirm('Delete this saved plan?')) return;
+    if (b.hasAttribute('data-apo')) { toggleActivities(b); return }
+    if (!confirm('Delete this saved plan?')) return;
     var k=(b.dataset.apx||'').split(':');b.disabled=true;
-    persist(k[0],null,k[1],b.dataset.apo).catch(()=>{b.disabled=false;alert('Server update not confirmed. Reload and retry.')})
+    persist(k[0],null,k[1]).catch(()=>{b.disabled=false;alert('Server update not confirmed. Reload and retry.')})
   });
   window.VXAIPLAN = { all: function () { return SV.plans || {} }, latest: function (c) { var L = (SV.plans && SV.plans[String(c)]) || []; return L.slice().sort(function (a, b) { return b.at - a.at })[0] || null }, plan: plan, render: render, saved: function (sel) { return saved(sel) } };
 })();

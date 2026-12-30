@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.5.12",
+ "version": "4.5.13",
  "generated": "2026-12-30",
  "changelog": [
+  {
+   "v": "4.5.13",
+   "date": "1405/10/09",
+   "title": "Fix saved AI plan activity toggles",
+   "items": [
+    "Show or hide individual activity lists immediately and save display preferences separately from shared plans."
+   ]
+  },
   {
    "v": "4.5.12",
    "date": "1405/10/09",

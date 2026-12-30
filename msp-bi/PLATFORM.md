@@ -1,5 +1,7 @@
 # I — Project Control (msp-bi/)
 
+Saved AI plan activity lists expand independently and immediately. Each account stores its display preferences separately from shared plan documents.
+
 Intelligence → 3D model embeds the live sibling Construction app in read-only mode. The authorized Project Data code, upper floors, underground count and latest schedule determine the projection. A ground level is included. Missing dimensions inferred from activity names are flagged. Only completed mapped work packages are shown. No standalone project data is imported or persisted.
 
 The recovery planner has separate collapsible Plan settings and Recovery phases panels. The phase tree has a minimum height of 420px with independent scrolling and the Plan it button below it. The look-ahead template uses only Plan settings.

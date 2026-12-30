@@ -1,8 +1,14 @@
 {
   "updated": "2026-12-30",
   "ecosystem": {
-    "version": "6.68.19",
+    "version": "6.68.20",
     "changelog": [
+      {
+        "v": "6.68.20",
+        "date": "1405/10/09",
+        "title": "Construction shared workspace design record",
+        "items": ["Archive the approved Project Control theme inheritance and header removal with two synthetic browser previews. Keep all 17 identities and the standalone Construction brand unchanged."]
+      },
       {
         "v": "6.68.19",
         "date": "1405/10/09",

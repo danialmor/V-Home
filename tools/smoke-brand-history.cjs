@@ -36,6 +36,24 @@ const viewports = [{width:1366,height:922},{width:1180,height:760},{width:1024,h
           await p.goto(entry);
           await p.locator('[data-view=history]').click();
         }
+        await p.goto('about:blank');
+        await p.goto(entry+'#construction-embed');
+        const record=p.locator('#construction-embed');
+        assert.equal(await p.locator('[data-view=history]').getAttribute('aria-selected'),'true');
+        assert.equal(await record.getAttribute('open'),'');
+        assert.equal(await record.locator('img').count(),2);
+        for(const img of await record.locator('img').all()){
+          await img.scrollIntoViewIfNeeded();
+          await img.evaluate(el=>el.decode());
+          assert.equal(await img.evaluate(el=>el.naturalWidth),1180);
+        }
+        for(const theme of ['light','dark']){
+          await p.locator('[data-mode='+theme+']').click();
+          assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+          const dims=await p.evaluate(()=>({w:document.documentElement.clientWidth,sw:document.documentElement.scrollWidth,h:document.documentElement.clientHeight,sh:document.documentElement.scrollHeight}));
+          assert.ok(dims.sw<=dims.w+1,name+' Construction archive horizontal overflow');
+          if(size.width>=900) assert.ok(dims.sh<=dims.h+1,name+' Construction archive desktop page scroll');
+        }
         await p.close();
       }
     }finally{await browser.close()}

@@ -1,0 +1,54 @@
+name: Persian structural schedule embed
+on:
+  push:
+    branches: [fix/persian-structure-floor-20261230]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: VERTEX
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /msp-bi/index.html
+            /msp-bi/build3d.js
+            /msp-bi/tests/model-tools.cjs
+            /msp-bi/tests/embedded-structure-browser.cjs
+            /shared/theme/
+      - uses: actions/checkout@v4
+        with:
+          repository: danialmor/VERTEX-Configurable-Construction
+          ref: b28deee57473811b83aec342eece8ca80b49454f
+          path: VERTEX-Configurable-Construction
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.js
+            /*.html
+            /*.css
+            /VERSION.json
+            /branding/
+            /vendor/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          cd VERTEX
+          node msp-bi/tests/model-tools.cjs
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium webkit
+      - run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/qa-http.log" 2>&1 &
+          cd VERTEX
+          node msp-bi/tests/embedded-structure-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-structural-embed
+          path: VERTEX/qa-artifacts/

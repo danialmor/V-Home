@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.5.7",
+ "version": "4.5.8",
  "generated": "2026-12-30",
  "changelog": [
+  {
+   "v": "4.5.8",
+   "date": "1405/10/09",
+   "title": "Monthly S-curve scale",
+   "items": [
+    "Number each month and show planned and actual percentage labels independently."
+   ]
+  },
   {
    "v": "4.5.7",
    "date": "1405/10/09",

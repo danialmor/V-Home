@@ -28,7 +28,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const page=await browser.newPage({viewport:{width:1180,height:820},deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.route('http://127.0.0.1:8765/fixture',r=>r.fulfill({contentType:'text/html',body:fixture}));
-  await page.route('https://danialmor.github.io/**',r=>r.continue({url:r.request().url().replace('https://danialmor.github.io','http://127.0.0.1:8765')}));
+  await page.route('https://danialmor.github.io/**',r=>{const file=require('node:path').join(process.cwd(),'..',new URL(r.request().url()).pathname);return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.abort()});
   await page.goto('http://127.0.0.1:8765/fixture');
   const select=page.getByRole('combobox',{name:'3D project'});
   assert.equal(await select.locator('option').count(),3);

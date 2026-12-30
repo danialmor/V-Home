@@ -65,7 +65,7 @@
     n=en(n).replace(/زیر\s+زمین/g,'زیرزمین').replace(/−/g,'-');
     const words='صفر اول دوم سوم چهارم پنجم ششم هفتم هشتم نهم دهم یازدهم دوازدهم سیزدهم چهاردهم پانزدهم شانزدهم هفدهم هجدهم نوزدهم بیستم'.split(' ');
     const cardinal='صفر یک دو سه چهار پنج شش هفت هشت نه ده یازده دوازده سیزده چهارده پانزده شانزده هفده هجده نوزده بیست'.split(' ');
-    n=n.replace(/طبقه[‌ ]*ی(?=\s)/g,'طبقه').replace(/([+-])\s+(?=\d)/g,'$1')
+    n=n.replace(/طبقه(?:\u0654|[‌ ]*ی)(?=\s)/g,'طبقه').replace(/([+-])\s+(?=\d)/g,'$1')
       .replace(new RegExp('(طبقه|زیرزمین|منفی|تراز|سقف|ستون)\\s*('+words.concat(cardinal).join('|')+')(?![آ-ی])','g'),(all,k,w)=>{
         const i=Math.max(words.indexOf(w),cardinal.indexOf(w));
         return i<0?all:k+' '+i;

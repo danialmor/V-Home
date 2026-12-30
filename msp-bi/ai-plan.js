@@ -351,8 +351,28 @@
     });
     showSaved(d)
   }
+  // The saved result should not inherit the author's transient table filters.
+  function resetView(root) {
+    root.querySelectorAll('.tfrow,.tfdd,.acts').forEach(n=>n.remove());
+    root.querySelectorAll('th.tfh').forEach(th=>{
+      th.classList.remove('tfh','tfv','tfs');
+      th.removeAttribute('data-tfd'); th.removeAttribute('title');
+    });
+    root.querySelectorAll('.at tbody tr').forEach(r=>{
+      r.hidden=false; r.style.display=''; r.classList.remove('vcol');
+    });
+    const h=root.querySelector('[data-msh]'), body=root.querySelector('.msb');
+    if(h&&body)body.hidden=h.getAttribute('aria-expanded')==='false';
+    vvis(root);
+    return root.innerHTML;
+  }
+  function savedView(html) {
+    const view=document.createElement('div');
+    view.innerHTML=html;
+    return view.querySelectorAll ? resetView(view) : html;
+  }
   function snapshot() { var R = S.res; if (!R) return null; var x = R.x, base = { id: 'p' + Date.now().toString(36), at: Date.now(), code: String(x.p.code), proj: x.p.en || x.p.fa, tpl: S.tpl, by: (window.VXUSER && VXUSER.name) || '' };
-    var gn = {}; (x.P.tasks || []).forEach(function (t) { if (t.sum && t.w) gn[t.w] = t.n }); base.gn = gn; try { var o0 = document.getElementById('apOut'); if (o0) { var cl = o0.cloneNode(true); [].forEach.call(cl.querySelectorAll('.acts,.tfdd'), function (n) { n.remove() }); [].forEach.call(cl.querySelectorAll('select[data-chg]'), function (sel) { var sp = document.createElement('span'); sp.textContent = sel.options[sel.selectedIndex].text; sel.replaceWith(sp) }); [].forEach.call(cl.querySelectorAll('[hidden]'), function (n) { n.removeAttribute('hidden') }); base.html = cl.innerHTML } } catch (e) { }
+    var gn = {}; (x.P.tasks || []).forEach(function (t) { if (t.sum && t.w) gn[t.w] = t.n }); base.gn = gn; try { var o0 = document.getElementById('apOut'); if (o0) { var cl = o0.cloneNode(true); [].forEach.call(cl.querySelectorAll('select[data-chg]'), function (sel) { var sp = document.createElement('span'); sp.textContent = sel.options[sel.selectedIndex].text; sel.replaceWith(sp) }); base.html = resetView(cl) } } catch (e) { }
     var row = function (q) { return [q.t.w || '', q.t.n, q.t.bs || 0, q.t.bf || 0, q.t.s, q.t.f, q.ns || 0, q.nf || 0, q.cut || 0, q.mv || 0, q.t.crit ? 1 : 0] };
     if (R.kind === 'plan') return Object.assign(base, { title: 'Recover ' + R.r.want + ' d before ' + R.m.n, method: R.r.method, want: R.r.want, got: R.r.got, ms: [[R.m.w + ' ' + R.m.n, R.m.bf || 0, R.r.F, R.r.NF, R.r.got]], rows: R.r.rows.map(row), note: R.r.note });
     if (R.kind === 'multi') return Object.assign(base, { title: 'Recover ' + R.N + ' d across ' + R.ph.length + ' milestones', method: 'multi', want: R.N, got: R.got, ms: R.ph.map(function (q) { return [q.m.w + ' ' + q.m.n, q.m.bf || 0, q.m.f, q.nf, q.sv] }), rows: R.rows.map(row), method: R.method || 'prop' });
@@ -367,29 +387,29 @@
   function tree(p) {
     var dd2 = function (a, b) { return a && b ? Math.round((b - a) / 864e5) : 0 }, G = {}, gn = p.gn || {};
     p.rows.forEach(function (r) { var parts = String(r[0]).split('.'); for (var i = 1; i < parts.length; i++) { var k = parts.slice(0, i).join('.'), g = G[k] = G[k] || { k: k, bs: 0, bf: 0, s: 0, f: 0, ns: 0, nf: 0, n: 0 }; g.n++; var mn = function (a, v) { return v && (!a || v < a) ? v : a }, mx = function (a, v) { return v && v > a ? v : a }; g.bs = mn(g.bs, r[2]); g.bf = mx(g.bf, r[3]); g.s = mn(g.s, r[4]); g.f = mx(g.f, r[5]); g.ns = mn(g.ns, r[6]); g.nf = mx(g.nf, r[7]) } });
-    var cmp = function (a, b) { var x = a.split('.'), y = b.split('.'); for (var i = 0; i < Math.max(x.length, y.length); i++) { var u = +x[i] || -1, v = +y[i] || -1; if (u !== v) return u - v } return 0 };
-    var keys = Object.keys(G).concat(p.rows.map(function (r) { return '#' + r[0] })).sort(function (a, b) { return cmp(a.replace('#', ''), b.replace('#', '')) || (a[0] === '#' ? 1 : -1) });
-    var byW = {}; p.rows.forEach(function (r) { byW[r[0]] = r });
+    const keys=Object.keys(G).map(w=>({w})).concat(p.rows.map(row=>({w:String(row[0]||''),row})));
+    keys.sort((a,b)=>a.w.localeCompare(b.w,'en',{numeric:true}) || Number(!!a.row)-Number(!!b.row));
     var rng = function (a, b, c) { return a ? '<td style="white-space:nowrap' + (c ? ';' + c : '') + '">' + jd(a) + ' → ' + jd(b) + '</td>' : '<td>—</td>' };
     var chg = function (f, nf) { var d = dd2(nf, f); return d > 0 ? '<span style="padding:1px 8px;border-radius:999px;background:#dcfae6;color:#067647;font-weight:600;white-space:nowrap">' + d + ' d earlier</span>' : '' };
     var body = keys.map(function (k) {
-      var leaf = k[0] === '#', w = k.replace('#', ''), parts = w.split('.'), anc = []; for (var i = 1; i < parts.length; i++) anc.push(parts.slice(0, i).join('.'));
+      var leaf = !!k.row, w = k.w, parts = w.split('.'), anc = []; for (var i = 1; i < parts.length; i++) anc.push(parts.slice(0, i).join('.'));
       var pad = 'padding-inline-start:' + (8 + (parts.length - 1) * 12) + 'px';
-      if (!leaf) { var g = G[w], lv = parts.length; return '<tr class="spg" data-spg="' + esc(p.id + '|' + w) + '" data-anc="' + esc(anc.join(' ')) + '" style="cursor:pointer;font-weight:' + (lv === 1 ? 700 : 600) + ';background:color-mix(in srgb,var(--brand,#2f78c4) ' + (lv === 1 ? 14 : lv === 2 ? 9 : 5) + '%,transparent)"><td style="' + pad + ';white-space:nowrap">▾ ' + esc(w) + '</td><td>' + esc(gn[w] || '') + ' <small style="opacity:.6">(' + g.n + ')</small></td>' + rng(g.bs, g.bf, 'color:#b42318') + rng(g.s, g.f) + '<td>' + dd2(g.s, g.f) + ' d</td>' + rng(g.ns, g.nf, 'color:#067647') + '<td>' + dd2(g.ns, g.nf) + ' d</td><td>' + chg(g.f, g.nf) + '</td></tr>' }
-      var r = byW[w]; return '<tr data-anc="' + esc(anc.join(' ')) + '"><td style="' + pad + ';white-space:nowrap">' + esc(w) + '</td><td>' + esc(r[1]) + (r[10] ? ' <b style="color:#d92d20">C</b>' : '') + '</td>' + rng(r[2], r[3], 'color:#b42318') + rng(r[4], r[5]) + '<td>' + dd2(r[4], r[5]) + ' d</td>' + rng(r[6], r[7], 'color:#067647;font-weight:600') + '<td>' + dd2(r[6], r[7]) + ' d</td><td>' + chg(r[5], r[7]) + '</td></tr>'
+      if (!leaf) { var g = G[w], lv = parts.length; return '<tr class="spg g" data-gp="' + esc(w) + '" data-anc="' + esc(anc.join(' ')) + '" style="cursor:pointer;font-weight:' + (lv === 1 ? 700 : 600) + ';background:color-mix(in srgb,var(--brand,#2f78c4) ' + (lv === 1 ? 14 : lv === 2 ? 9 : 5) + '%,transparent)"><td style="' + pad + ';white-space:nowrap"><button type="button" class="gt" aria-expanded="true" aria-label="Collapse">▾</button> ' + esc(w) + '</td><td>' + esc(gn[w] || '') + ' <small style="opacity:.6">(' + g.n + ')</small></td>' + rng(g.bs, g.bf, 'color:#b42318') + rng(g.s, g.f) + '<td>' + dd2(g.s, g.f) + ' d</td>' + rng(g.ns, g.nf, 'color:#067647') + '<td>' + dd2(g.ns, g.nf) + ' d</td><td>' + chg(g.f, g.nf) + '</td></tr>' }
+      var r = k.row; return '<tr data-anc="' + esc(anc.join(' ')) + '"><td style="' + pad + ';white-space:nowrap">' + esc(w) + '</td><td>' + esc(r[1]) + (r[10] ? ' <b style="color:#d92d20">C</b>' : '') + '</td>' + rng(r[2], r[3], 'color:#b42318') + rng(r[4], r[5]) + '<td>' + dd2(r[4], r[5]) + ' d</td>' + rng(r[6], r[7], 'color:#067647;font-weight:600') + '<td>' + dd2(r[6], r[7]) + ' d</td><td>' + chg(r[5], r[7]) + '</td></tr>'
     }).join('');
-    return '<div class="sptw" style="max-height:min(60vh,520px);overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px"><table class="tbl sptree" style="font-size:12px;margin:0"><thead><tr><th class="nosort">WBS</th><th class="nosort">Activity</th><th class="nosort" style="color:#b42318">First plan</th><th class="nosort">Current plan</th><th class="nosort">Duration</th><th class="nosort" style="color:#067647">New plan</th><th class="nosort">New duration</th><th class="nosort">Change (New vs Current)</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+    return '<div class="sptw" style="max-height:min(60vh,520px);overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px"><table class="tbl sptree at" style="font-size:12px;margin:0"><thead><tr><th class="nosort">WBS</th><th class="nosort">Activity</th><th class="nosort" style="color:#b42318">First plan</th><th class="nosort">Current plan</th><th class="nosort">Duration</th><th class="nosort" style="color:#067647">New plan</th><th class="nosort">New duration</th><th class="nosort">Change (New vs Current)</th></tr></thead><tbody>' + body + '</tbody></table></div>';
   }
-  document.addEventListener('click', function (e) { var g = e.target.closest && e.target.closest('tr[data-spg]'); if (!g) return; var k = g.dataset.spg.split('|'), id = k[0], w = k[1], tb = g.closest('tbody'), shut = !g.classList.contains('shut'); g.classList.toggle('shut', shut); g.cells[0].textContent = (shut ? '▸ ' : '▾ ') + w;
-    [].forEach.call(tb.querySelectorAll('tr[data-anc]'), function (r) { var A = (r.dataset.anc || '').split(' '); r.hidden = A.some(function (a) { var h = tb.querySelector('tr[data-spg="' + id + '|' + a + '"]'); return h && h.classList.contains('shut') }) }) });
   var sts = document.createElement('style'); sts.textContent = '#aipSaved [data-plan-activities][hidden],#aipSaved .aipv [hidden]{display:none!important}#aipSaved .sptree thead th{position:sticky;top:0;z-index:2;background:var(--t-surface,var(--bg1,#fff))}html[data-theme=dark] #aipSaved .sptree thead th{background:var(--t-surface,#111)}#aipSaved .sptree td{border-bottom:1px solid var(--line)}'; document.head.appendChild(sts);
 
   /* saved panel viewer: same folding as the AI Planner, per saved plan */
   function vvis(root) { var C = {}; [].forEach.call(root.querySelectorAll('.at tr.g.vcol[data-gp]'), function (g) { C[g.dataset.gp] = 1 });
     [].forEach.call(root.querySelectorAll('.at tr[data-anc]'), function (r) { r.hidden = (r.dataset.anc || '').split(' ').filter(Boolean).some(function (a) { return C[a] }) });
-    [].forEach.call(root.querySelectorAll('.at tr.g[data-gp]'), function (g) { var t = g.querySelector('.gt'); if (t) t.textContent = g.classList.contains('vcol') ? '▸' : '▾' }) }
+    [].forEach.call(root.querySelectorAll('.at tr.g[data-gp]'), function (g) { var t = g.querySelector('.gt'); if(t){
+      const open=!g.classList.contains('vcol');
+      t.textContent=open?'▾':'▸'; t.setAttribute('aria-expanded',String(open)); t.setAttribute('aria-label',open?'Collapse':'Expand');
+    } }) }
   document.addEventListener('click', function (e) { var root = e.target.closest && e.target.closest('.aipv'); if (!root) return;
-    var mh = e.target.closest('[data-msh]'); if (mh) { var mb = root.querySelector('.msb'); if (mb) { mb.hidden = !mb.hidden; var bb = mh.querySelector('b'); if (bb) bb.textContent = (mb.hidden ? '▸' : '▾') + ' Milestones summary' } return }
+    var mh = e.target.closest('[data-msh]'); if (mh) { var mb = root.querySelector('.msb'); if (mb) { mb.hidden = !mb.hidden; mh.setAttribute("aria-expanded",String(!mb.hidden)); var bb = mh.querySelector('b'); if (bb) bb.textContent = (mb.hidden ? '▸' : '▾') + ' Milestones summary' } return }
     var lv = e.target.closest('[data-vlv]'); if (lv) { var n = +lv.dataset.vlv; [].forEach.call(root.querySelectorAll('.at tr.g[data-gp]'), function (g) { g.classList.toggle('vcol', !!n && g.dataset.gp.split('.').length >= n) }); vvis(root); return }
     var g = e.target.closest('.at tr.g[data-gp]'); if (g) { g.classList.toggle('vcol'); vvis(root) } });
   // Disclosure is a viewer preference. Never rewrite a shared schedule to open it.
@@ -438,15 +458,16 @@
       if(typeof toast==='function')toast('View changed. The server could not save this preference.');
     });
   }
-  function saved(sel) { LASTSEL = sel; var codes = sel ? [String(sel.uid)] : Object.keys(SV.plans), L = []; codes.forEach(function (c) { (SV.plans[c] || []).forEach(function (p) { L.push(p) }) }); L.sort(function (a, b) { return b.at - a.at });
+  function saved(sel) { LASTSEL = sel; var codes = sel ? [String(sel.uid)] : Object.keys(SV.plans), L = []; codes.forEach(function (c) { if(typeof registeredCode==="function"&&!registeredCode(c))return; (SV.plans[c] || []).forEach(function (p) { L.push(p) }) }); L.sort(function (a, b) { return b.at - a.at });
     var h = '<div class="card" id="aipSaved"><h2>AI plans' + (sel ? ' — ' + esc(sel.n) : '') + '</h2>';
     if (!L.length) return h + '<p class="mut">No saved plans' + (sel ? ' for this project' : '') + ' yet. Make one in the <b>AI Planner</b> tab and press <b>Save plan to Project Control</b>.</p></div>';
     return h + L.map(function (p) { var key=JSON.stringify([String(p.code),String(p.id)]);
+      const content=p.html?savedView(p.html):p.rows?.length?tree(p):'';
       var expanded=visibility.get(key)??!(SV.hid||{})[p.id];
       return '<div data-plan-card style="border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;background:var(--glass2)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(p.title) + '</b><span class="pl g" style="padding:2px 8px;border-radius:999px;background:#dcfae6;color:#067647;font-size:11.5px">' + esc(p.code + ' · ' + p.proj) + '</span>' + (p.method ? '<small style="opacity:.7">' + esc(MN[p.method] || p.method) + '</small>' : '') + (p.want ? '<small style="opacity:.7">· recovers ' + p.got + ' of ' + p.want + ' d</small>' : '') + '<small style="opacity:.6">· saved ' + jd(p.at) + (p.by ? ' by ' + esc(p.by) : '') + '</small><span style="flex:1"></span><button type="button" class="mini2" data-apo="' + esc(key) + '" aria-expanded="' + expanded + '">' + (expanded ? 'Hide activities' : 'Show activities') + '</button><button type="button" class="mini2" data-apx="' + esc(p.code + ':' + p.id) + '">Delete</button></div>'
       + '<div data-plan-activities' + (expanded ? '' : ' hidden') + '>'
       + (p.ms && p.ms.length && !p.html ? '<table class="tbl" style="margin-top:8px;font-size:12px"><thead><tr><th>Milestone</th><th style="color:#b42318">First plan</th><th>Current plan</th><th style="color:#067647">New plan</th><th>Days recovered</th></tr></thead><tbody>' + p.ms.map(function (m) { return '<tr><td>' + esc(m[0]) + '</td><td style="color:#b42318">' + jd(m[1]) + '</td><td>' + jd(m[2]) + '</td><td style="color:#067647;font-weight:600">' + jd(m[3]) + '</td><td>' + (m[4] || 0) + ' d</td></tr>' }).join('') + '</tbody></table>' : '') + (p.note ? '<p class="mut" style="font-size:12px;margin:6px 0 0">' + esc(p.note) + '</p>' : '')
-      + (p.html ? '<div class="aipv" data-pid="' + esc(p.id) + '"><div class="acts"><button type="button" data-vlv="1">Level 1</button><button type="button" data-vlv="2">Level 2</button><button type="button" data-vlv="3">Level 3</button><button type="button" data-vlv="0">Expand all</button></div>' + p.html + '</div>' : p.rows?.length ? tree(p) : '<p class="mut">No activities were saved in this plan.</p>') + '</div></div>' }).join('') + '</div>' }
+      + (content ? '<div class="aipv" data-pid="' + esc(p.id) + '">' + (content.includes('data-gp=') ? '<div class="acts"><button type="button" data-vlv="1">Level 1</button><button type="button" data-vlv="2">Level 2</button><button type="button" data-vlv="3">Level 3</button><button type="button" data-vlv="0">Expand all</button></div>' : '') + content + '</div>' : '<p class="mut">No activities were saved in this plan.</p>') + '</div></div>' }).join('') + '</div>' }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-apo],[data-apx]'); if (!b) return;
     if (b.hasAttribute('data-apo')) { toggleActivities(b); return }
     if (!confirm('Delete this saved plan?')) return;

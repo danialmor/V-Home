@@ -1,5 +1,7 @@
 # I — Project Control (msp-bi/)
 
+Saved AI plan tables keep WBS branches together when sorting and filtering. Filters are per plan. Legacy snapshots discard stale filters and support the same level controls.
+
 Saved AI plan activity lists expand independently and immediately. Each account stores its display preferences separately from shared plan documents.
 
 Intelligence → 3D model embeds the live sibling Construction app in read-only mode. The authorized Project Data code, upper floors, underground count and latest schedule determine the projection. A ground level is included. Missing dimensions inferred from activity names are flagged. Only completed mapped work packages are shown. No standalone project data is imported or persisted.

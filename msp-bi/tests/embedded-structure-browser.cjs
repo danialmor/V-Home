@@ -22,7 +22,7 @@ ${adapter}
 </script><script src="/VERTEX/msp-bi/build3d.js"></script><script>VX3D.ui(document.getElementById('intelBody'));</script></body></html>`;
 (async()=>{
 fs.mkdirSync('qa-artifacts',{recursive:true});
-for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
+for(const [name,engine] of [['chromium',chromium],['webkit',webkit]].filter(([name])=>!process.env.QA_ENGINE||process.env.QA_ENGINE===name)){
  const browser=await engine.launch(name==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']}:{}); 
  try{
   const page=await browser.newPage({viewport:{width:1180,height:820},deviceScaleFactor:1});

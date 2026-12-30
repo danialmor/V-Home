@@ -47,3 +47,21 @@ assert.ok(!frame.completed.some(id=>id.includes(':L3:floor-slab')||id.includes('
 const outline=model('1002',{floors:6,ug:0},[{n:'ستون طبقه سوم',lv:1,sum:true},{n:'بتن ریزی',lv:2,p:100}]);
 assert.equal(outline.completed.join(','),'m4:structure:L3:columns');
 console.log('PASS structural floor 3, signed levels, WBS, outline, partial slab and future work');
+
+const ezafe=model('9011',{floors:3,ug:1},[
+ {n:'ستون طبقه ۳',p:100},
+ {n:'تیر طبقهٔ سوم',p:100},
+ {n:'دال طبقهٔ سوم',p:40},
+ {n:'ستون زیر زمین اول',p:100},
+ {n:'ستون طبقه‌ی ۳',p:100}
+]);
+assert.equal(ezafe.unplaced.length,0);
+assert.deepEqual(Array.from(ezafe.completed).sort(),[
+ 'm4:structure:B1:columns','m4:structure:L3:beams','m4:structure:L3:columns'
+]);
+assert.equal(ezafe.structure.find(r=>r.part==='floor-slab').progress,40);
+assert.equal(ezafe.structure.find(r=>r.part==='floor-slab').name,'دال طبقهٔ سوم');
+const second=model('9012',{floors:2,ug:0},[{n:'ستون طبقهٔ دوم',p:100}]);
+assert.equal(second.completed.join(','),'m4:structure:L2:columns');
+assert.equal(second.structure.map(r=>r.level).join(','),'L2');
+console.log('PASS Persian ezafe, preserved original label, partial slab and independent project');

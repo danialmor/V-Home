@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.5.17",
+ "version": "4.5.18",
  "generated": "2026-12-30",
  "changelog": [
+  {
+   "v": "4.5.18",
+   "date": "1405/10/09",
+   "title": "Recognize Persian floor labels in 3D",
+   "items": [
+    "Keep completed and partial structural rows in their matched floor without marking unfinished geometry complete."
+   ]
+  },
   {
    "v": "4.5.17",
    "date": "1405/10/09",

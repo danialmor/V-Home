@@ -1,6 +1,6 @@
 # I — Project Control (msp-bi/)
 
-The recovery planner has separate collapsible Plan settings and Recovery phases panels. The phase picker and Plan it button stay together. The look-ahead template uses only Plan settings.
+The recovery planner has separate collapsible Plan settings and Recovery phases panels. The phase tree has a minimum height of 420px with independent scrolling and the Plan it button below it. The look-ahead template uses only Plan settings.
 
 The shared V-Theme dialog in shared/theme/card.js separates the palette label from the light and dark controls.
 

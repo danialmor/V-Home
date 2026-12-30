@@ -80,7 +80,7 @@
     #v-aip .apw.phasesClosed{--phases:46px}
     #v-aip .apw>.apc.apSide{display:flex;flex-direction:column;min-width:0;padding:10px 12px;overflow:auto;box-sizing:border-box}
     #v-aip .apSide>*:not(.phb){flex:none}
-    #v-aip .apSide .phb{flex:1 1 200px;min-height:120px}
+    #v-aip .apSide .phb{flex:1 0 420px;min-height:420px;box-sizing:border-box}
     #v-aip .apSide .phc{max-height:110px}
     #v-aip .apSide .phl{flex-wrap:wrap}
     #v-aip .apSide .phl label{min-width:120px}
@@ -97,6 +97,7 @@
     @media(max-width:980px){
       #v-aip .apw,#v-aip .apw.withPhases{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
       #v-aip .apw>.apc.apSide{height:auto;max-height:72svh}
+      #v-aip .apw.withPhases>.apSide:nth-child(2){max-height:none}
       #v-aip .closed .apToggle{flex-direction:row;justify-content:space-between}
       #v-aip .closed .apToggle span{writing-mode:horizontal-tb}
     }`;

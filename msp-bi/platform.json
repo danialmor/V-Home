@@ -3,9 +3,17 @@
  "n": "I",
  "name": "Project Control",
  "path": "msp-bi/",
- "version": "4.5.10",
+ "version": "4.5.11",
  "generated": "2026-12-30",
  "changelog": [
+  {
+   "v": "4.5.11",
+   "date": "1405/10/09",
+   "title": "Taller recovery phase list",
+   "items": [
+    "Give the recovery phase tree at least 420 pixels of height in AI Planner."
+   ]
+  },
   {
    "v": "4.5.10",
    "date": "1405/10/09",

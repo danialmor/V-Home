@@ -73,6 +73,33 @@
     + 'html[data-theme=dark] :is(#v-aip,.aipv) td.cu,html[data-theme=dark] :is(#v-aip,.aipv) .at tr>td:nth-child(4){background:rgba(255,255,255,.06)!important;color:var(--ink)}'
     + '@media(max-width:980px){:is(#v-aip,.aipv) .apw{grid-template-columns:1fr}:is(#v-aip,.aipv) .sum{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   css += '.aipv{margin-top:8px}.aipv .tw{max-height:min(62vh,560px)!important}.aipv .acts{margin:0 0 8px!important}.aipv .acts button{height:30px!important;font-size:12px!important}.aipv .sum{margin-bottom:6px}';
+  css += `
+    #v-aip .apw{--settings:300px;--phases:310px;grid-template-columns:var(--settings) minmax(0,1fr)}
+    #v-aip .apw.withPhases{grid-template-columns:var(--settings) var(--phases) minmax(0,1fr)}
+    #v-aip .apw.settingsClosed{--settings:46px}
+    #v-aip .apw.phasesClosed{--phases:46px}
+    #v-aip .apw>.apc.apSide{display:flex;flex-direction:column;min-width:0;padding:10px 12px;overflow:auto;box-sizing:border-box}
+    #v-aip .apSide>*:not(.phb){flex:none}
+    #v-aip .apSide .phb{flex:1 1 200px;min-height:120px}
+    #v-aip .apSide .phc{max-height:110px}
+    #v-aip .apSide .phl{flex-wrap:wrap}
+    #v-aip .apSide .phl label{min-width:120px}
+    #v-aip .apw>#apOut{min-width:0}
+    #v-aip .apSide .go{position:sticky;bottom:0}
+    #v-aip .apToggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:5px;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:650;cursor:pointer;margin-bottom:6px;border-radius:12px}
+    #v-aip .apToggle:hover{background:var(--glass2)}
+    #v-aip .apToggle:after{content:'−';border:1px solid var(--line);border-radius:50%;width:26px;line-height:26px;text-align:center}
+    #v-aip .apw>.apc.apSide.closed{padding:4px}
+    #v-aip .apSide.closed>:not(.apToggle){display:none!important}
+    #v-aip .closed .apToggle{flex:1;flex-direction:column-reverse;justify-content:flex-end;gap:16px;margin:0}
+    #v-aip .closed .apToggle span{writing-mode:vertical-rl}
+    #v-aip .closed .apToggle:after{content:'+'}
+    @media(max-width:980px){
+      #v-aip .apw,#v-aip .apw.withPhases{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
+      #v-aip .apw>.apc.apSide{height:auto;max-height:72svh}
+      #v-aip .closed .apToggle{flex-direction:row;justify-content:space-between}
+      #v-aip .closed .apToggle span{writing-mode:horizontal-tb}
+    }`;
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
 
@@ -102,16 +129,31 @@
       + '<div class="phb">' + (list || '<p class="phe">No match.</p>') + '</div>';
   }
   function preview() {
-    var x = proj(); if (!x || S.tpl !== 'multi') return '<p class="em">Choose a template on the left and press <b>Plan it</b>.</p>';
+    var x = proj(); if (!x || S.tpl !== 'multi') return '<p class="em">Choose a template in Plan settings and press <b>Plan it</b>.</p>';
     var L = x.P.tasks.filter(function (t) { return (S.ph || []).indexOf(t.w) >= 0 }).sort(function (a, b) { return a.f - b.f });
-    if (!L.length) return '<p class="em">Tick at least one phase on the left, or press <b>Smart pick</b>.</p>';
+    if (!L.length) return '<p class="em">Select a phase in Recovery phases, or press <b>Smart pick</b>.</p>';
     return '<div class="msh" style="cursor:default"><b>Selected phases (' + L.length + ')</b> <small>check them, then press Plan it</small></div><div class="tw"><table class="mt2"><thead><tr><th>Phase</th><th>Trade</th><th>First plan finish</th><th>Current plan finish</th><th>Behind</th><th>Done</th><th></th></tr></thead><tbody>'
       + L.map(function (t) { var late = t.bf ? dd(t.bf, t.f) : null; return '<tr><td><b>' + esc(t.w + ' · ' + t.n) + '</b></td><td>' + (trade(t.n) || '—') + '</td><td class="fp">' + jd(t.bf) + '</td><td class="cu">' + jd(t.f) + '</td><td>' + (late > 0 ? '<span class="pl r">' + late + ' d</span>' : late == null ? '—' : '<span class="pl g">on time</span>') + '</td><td>' + Math.round(t.p || 0) + '%</td><td><button type="button" class="xb" data-phx="' + esc(t.w) + '" aria-label="Remove">×</button></td></tr>' }).join('') + '</tbody></table></div>';
   }
-  function refreshPh() { var f = document.querySelector('#v-aip .apw>.apc:first-child'); if (f) { var a = document.activeElement, isq = a && a.hasAttribute && a.hasAttribute('data-phq'), pos = isq ? a.selectionStart : 0; var sc = f.querySelector('.phb'), y = sc ? sc.scrollTop : 0; f.innerHTML = formA(); var nb = f.querySelector('.phb'); if (nb) nb.scrollTop = y; if (isq) { var n = f.querySelector('[data-phq]'); n.focus(); n.setSelectionRange(pos, pos) } } var o = $('#apOut'); if (o) o.innerHTML = S.ran ? top(result()) : preview() }
-
-  function formA() { return form().replace(/<input /g, '<input autocomplete="off" data-1p-ignore data-lpignore="true" ') }
-  function form() {
+  // The two panels share planner state, but fold independently without rebuilding the result.
+  var foldKeys = {settings:'vxApFold', phases:'vxApPhasesFold'}, folded = {};
+  Object.keys(foldKeys).forEach(function (key) {
+    try { folded[key] = localStorage.getItem(foldKeys[key]) === '1' } catch (e) {}
+  });
+  function panel(key, label, content) {
+    var closed = !!folded[key];
+    return '<section class="apc apSide' + (closed ? ' closed' : '') + '"><button type="button" class="apToggle" data-apfold="' + key + '" aria-expanded="' + !closed + '"><span>' + label + '</span></button>'
+      + content.replace(/<input /g, '<input autocomplete="off" data-1p-ignore data-lpignore="true" ') + '</section>';
+  }
+  function refreshPh() {
+    var a = document.activeElement, query = a && a.hasAttribute('data-phq');
+    var pos = query ? a.selectionStart : 0, sc = $('#v-aip .phb'), y = sc ? sc.scrollTop : 0;
+    render();
+    var nb = $('#v-aip .phb'); if (nb) nb.scrollTop = y;
+    var n = $('#v-aip [data-phq]');
+    if (query && n) { n.focus(); n.setSelectionRange(pos, pos) }
+  }
+  function form(parts) {
     var L = projects(); if (!L.length) return '<p class="em">No schedules yet. Upload MS Project files first.</p>';
     var g = window.gsX && gsX(); if (g && String(g.uid) !== String(S.pc) && L.some(function (y) { return String(y.p.code) === String(g.uid) })) { S.pc = String(g.uid); S.ms = ''; S.act = ''; S.ph = null; S.mdays = 0; S.ran = false }
     if (!S.pc) S.pc = String(L[0].p.code);
@@ -127,9 +169,10 @@
       h += '<div class="g2"><div><label>Goal</label><select data-ap="goal"><option value="days"' + (S.goal === 'days' ? ' selected' : '') + '>Recover days</option><option value="date"' + (S.goal === 'date' ? ' selected' : '') + '>Finish by date</option></select></div><div>'
         + (S.goal === 'date' ? '<label>Target date</label><input type="date" data-ap="target" value="' + (S.target || (lastM && lastM.bf ? new Date(lastM.bf).toISOString().slice(0, 10) : '')) + '">' : '<label>Days to recover</label><input type="number" min="1" max="600" data-ap="mdays" value="' + S.mdays + '">') + '</div></div>'
         + '<label class="ck"><input type="checkbox" data-ap="wiOn"' + (S.wiOn ? ' checked' : '') + '> Include a what-if slip</label>'
-        + (S.wiOn ? (function () { var Lv = []; P.tasks.forEach(function (t) { if (!t.sum && t.p < 100 && (S.ph || []).some(function (w) { return String(t.w || '').indexOf(w + '.') === 0 })) Lv.push(t) }); if (!S.act && Lv[0]) S.act = Lv[0].w; return '<div class="g2 w"><div><label>Activity that slips</label><select data-ap="act">' + Lv.slice(0, 500).map(function (t) { return '<option value="' + esc(t.w) + '"' + (t.w === S.act ? ' selected' : '') + '>' + esc((t.w || '') + ' · ' + t.n) + '</option>' }).join('') + '</select></div><div><label>Days</label><input type="number" min="1" max="400" data-ap="slip" value="' + S.slip + '"></div></div>' })() : '')
-        + phBox(PH);
-      return h + '<button type="button" class="go" data-go>Plan it</button>' }
+        + (S.wiOn ? (function () { var Lv = []; P.tasks.forEach(function (t) { if (!t.sum && t.p < 100 && (S.ph || []).some(function (w) { return String(t.w || '').indexOf(w + '.') === 0 })) Lv.push(t) }); if (!S.act && Lv[0]) S.act = Lv[0].w; return '<div class="g2 w"><div><label>Activity that slips</label><select data-ap="act">' + Lv.slice(0, 500).map(function (t) { return '<option value="' + esc(t.w) + '"' + (t.w === S.act ? ' selected' : '') + '>' + esc((t.w || '') + ' · ' + t.n) + '</option>' }).join('') + '</select></div><div><label>Days</label><input type="number" min="1" max="400" data-ap="slip" value="' + S.slip + '"></div></div>' })() : '');
+      parts.phases = phBox(PH) + '<button type="button" class="go" data-go>Plan it</button>';
+      return h;
+    }
     if (S.tpl !== 'ahead') h += '<label>Milestone (WBS)</label><select data-ap="ms">' + M.map(function (t) { return '<option value="' + esc(t.w) + '"' + (t.w === S.ms ? ' selected' : '') + '>' + esc(t.w + ' · ' + t.n) + ' — ' + jd(t.f) + '</option>' }).join('') + '</select>'
       + (m ? '<p class="nt">Current finish ' + jd(m.f) + (m.bf ? ' · baseline ' + jd(m.bf) + ' · <b>' + baseDelay(m) + ' days</b> behind baseline' : ' · no baseline') + ' · data date ' + jd(dataDate(P)) + '</p>' : '');
     if (S.tpl === 'recover') h += '<label>Days to recover</label><input type="number" min="1" max="400" data-ap="days" value="' + (S.days || 1) + '">';
@@ -227,7 +270,11 @@
   function render() {
     var v = $('#v-aip .apx'); if (!v) return; var L = projects(); var hm0 = document.getElementById('aipMeth'); if (hm0 && (S.tpl !== 'multi' || !S.ran)) hm0.innerHTML = '';
     var st = document.getElementById('aipStats'); if (st) st.innerHTML = [['M3 17l5-6 4 3 5-8 4 5', TPL.length, 'Templates'], ['M4 6h16M4 12h10M4 18h6', METHODS.length, 'Recovery methods'], ['M20 6 9 17l-5-5', L.length, 'Projects']].map(function (c) { return '<div class="stat"><span class="ic"><svg viewBox="0 0 24 24"><path d="' + c[0] + '"/></svg></span><div><b class="fa">' + c[1] + '</b><small>' + c[2] + '</small></div></div>' }).join('');
-    v.innerHTML = '<div class="apw"><div class="apc">' + formA() + '</div><div class="apc" id="apOut">' + (S.ran ? top(result()) : preview()) + '</div></div>';
+    var parts = {}, settings = form(parts);
+    var classes = 'apw' + (parts.phases ? ' withPhases' : '') + (folded.settings ? ' settingsClosed' : '') + (folded.phases ? ' phasesClosed' : '');
+    v.innerHTML = '<div class="' + classes + '">' + panel('settings', 'Plan settings', settings)
+      + (parts.phases ? panel('phases', 'Recovery phases', parts.phases) : '')
+      + '<div class="apc" id="apOut">' + (S.ran ? top(result()) : preview()) + '</div></div>';
   }
   function csv() { var R = S.res; if (!R) return; var rows = [];
     if (R.kind === 'plan') { rows.push(['WBS', 'Activity', 'Baseline start', 'Baseline finish', 'Updated start', 'Updated finish', 'Duration', 'Recovery start', 'Recovery finish', 'Recovery duration', 'Days cut', 'Moved earlier']); R.r.rows.forEach(function (q) { rows.push([q.t.w, q.t.n, jd(q.t.bs), jd(q.t.bf), jd(q.t.s), jd(q.t.f), q.d0, jd(q.ns), jd(q.nf), q.d1, q.cut, q.mv]) }) }
@@ -248,7 +295,14 @@
     var mh = e.target.closest('[data-msh]'); if (mh) { msSet(S.msOpen === false); return }
     var gr = e.target.closest('.at tr.g[data-gp]'); if (gr) { var k = gr.dataset.gp; S.col = S.col || {}; S.col[k] = !S.col[k]; if (!S.col[k]) msSet(false); vis(); return }
     var b = e.target.closest('button'); if (!b) return;
-    if (b.classList.contains('gt') || (!b.dataset.tpl && false)) { }
+    if (b.dataset.apfold) {
+      var key = b.dataset.apfold, closed = folded[key] = !folded[key];
+      b.closest('.apw').classList.toggle(key + 'Closed', closed);
+      b.closest('.apSide').classList.toggle('closed', closed);
+      b.setAttribute('aria-expanded', String(!closed));
+      try { localStorage.setItem(foldKeys[key], closed ? '1' : '0') } catch (e) {}
+      return;
+    }
     if (b.dataset.pht != null) { S.phO = S.phO || {}; S.phO[b.dataset.pht] = !S.phO[b.dataset.pht]; refreshPh(); return }
     if (b.dataset.phx != null) { var ix = (S.ph || []).indexOf(b.dataset.phx); if (ix >= 0) S.ph.splice(ix, 1); refreshPh(); return }
     if (b.hasAttribute('data-phs')) { var xx = proj(); if (xx) S.ph = smart(xx.P.tasks.filter(function (t) { return t.sum && t.w && t.w.split('.').length <= 2 && t.f })); refreshPh(); return }
@@ -355,9 +409,3 @@
 (function () { var st = document.createElement('style'); st.textContent = 'table.at:has(select[data-chg]){table-layout:auto}table.at:has(select[data-chg]) th:nth-child(1),table.at:has(select[data-chg]) td:nth-child(1){width:1%;white-space:nowrap}table.at:has(select[data-chg]) th:nth-child(2),table.at:has(select[data-chg]) td:nth-child(2){min-width:300px;white-space:normal}table.at:has(select[data-chg]) th:nth-child(7),table.at:has(select[data-chg]) td:nth-child(7){width:1%;white-space:nowrap;padding-inline:6px!important}table.at:has(select[data-chg]) th:nth-child(8),table.at:has(select[data-chg]) td:nth-child(8){width:1%;white-space:nowrap;padding-inline:6px!important}table.at:has(select[data-chg]) th:nth-child(7),table.at:has(select[data-chg]) td:nth-child(7){max-width:62px!important}table.at:has(select[data-chg]) th:nth-child(8),table.at:has(select[data-chg]) td:nth-child(8){max-width:118px!important;white-space:normal!important}table.at:has(select[data-chg]) td:nth-child(2){width:auto!important}table.at select[data-chg]{max-width:112px;width:112px!important;font-size:11px!important}table.at:has(select[data-chg]) td:nth-child(8) .pl{font-size:11px;padding:1px 6px}'; document.head.appendChild(st) })();
 
 (function () { var st = document.createElement('style'); st.textContent = '.dr2{display:inline-grid;grid-template-columns:auto auto;gap:0 8px;line-height:1.35;text-align:start}.dr2>span{display:contents}.dr2 small{font-size:10.5px;opacity:.6;font-weight:500}.dr2 b{font-weight:600;font-variant-numeric:tabular-nums}'; document.head.appendChild(st) })();
-/* VX-128 the settings panel folds to a thin strip at the side (remembered) */
-(function () { var K = 'vxApFold', on = function () { try { return localStorage.getItem(K) === '1' } catch (e) { return false } };
-  var st = document.createElement('style'); st.textContent = '.apw.fold{grid-template-columns:46px minmax(0,1fr)!important}.apw.fold>.apc:first-child>*:not(.apfold){display:none!important}.apw.fold>.apc:first-child{padding:8px 4px!important;align-items:center}.apfold{align-self:flex-end;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);color:inherit;cursor:pointer;font-size:15px;line-height:1;margin-bottom:6px;flex-shrink:0}.apw.fold .apfold{align-self:center}.apw.fold>.apc:first-child::after{content:attr(data-fold);writing-mode:vertical-rl;font-size:12.5px;font-weight:600;color:var(--acc,var(--accent,#6d4aff));margin-top:10px;white-space:nowrap}.apw.fold>.apc:first-child{cursor:pointer;background:color-mix(in srgb,var(--acc,var(--accent,#6d4aff)) 12%,var(--card,#fff))!important;border:1px solid color-mix(in srgb,var(--acc,var(--accent,#6d4aff)) 45%,transparent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc,var(--accent,#6d4aff)) 10%,transparent)}.apw.fold>.apc:first-child:hover{background:color-mix(in srgb,var(--acc,var(--accent,#6d4aff)) 20%,var(--card,#fff))!important}.apw.fold .apfold{background:var(--acc,var(--accent,#6d4aff))!important;color:#fff!important;border-color:transparent!important}'; document.head.appendChild(st);
-  function fix() { [].forEach.call(document.querySelectorAll('.apw'), function (w) { var f = w.querySelector(':scope>.apc'); if (!f) return; w.classList.toggle('fold', on()); f.setAttribute('data-fold', 'Plan settings'); if (!f.querySelector(':scope>.apfold')) { var b = document.createElement('button'); b.type = 'button'; b.className = 'apfold'; f.insertBefore(b, f.firstChild) } var b2 = f.querySelector(':scope>.apfold'), fo = on(), rtl = getComputedStyle(w).direction === 'rtl'; var ch = fo ? '‹' : '›'; if (b2.textContent !== ch) b2.textContent = ch; b2.title = fo ? 'Show plan settings' : 'Fold plan settings'; b2.setAttribute('aria-label', b2.title) }) }
-  document.addEventListener('click', function (e) { var b = e.target.closest && (e.target.closest('.apfold') || (e.target.closest('.apw.fold>.apc:first-child') ? e.target.closest('.apw.fold>.apc:first-child').querySelector('.apfold') : null)); if (!b) return; try { localStorage.setItem(K, on() ? '0' : '1') } catch (x) { } fix() });
-  new MutationObserver(function () { clearTimeout(fix.t); fix.t = setTimeout(fix, 60) }).observe(document.documentElement, { childList: true, subtree: true }); setTimeout(fix, 500) })();

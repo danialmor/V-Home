@@ -1,5 +1,7 @@
 # I — Project Control (msp-bi/)
 
+The recovery planner has separate collapsible Plan settings and Recovery phases panels. The phase picker and Plan it button stay together. The look-ahead template uses only Plan settings.
+
 The shared V-Theme dialog in shared/theme/card.js separates the palette label from the light and dark controls.
 
 Activity tree settings follow the signed-in user and subscription. Weight Factor displays imported values or a complete child total. Custom cell values stay on the device.

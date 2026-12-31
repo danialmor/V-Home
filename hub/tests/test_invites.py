@@ -23,7 +23,7 @@ class InviteTests(unittest.TestCase):
             port = sock.getsockname()[1]
         self.base = "http://127.0.0.1:%d" % port
         self.env = dict(os.environ, HUB_DATA_DIR=self.temp.name, HUB_PORT=str(port),
-                        HUB_HOST="127.0.0.1", HUB_TEST_MODE="1", HUB_STATIC_DIR=str(ROOT))
+                        HUB_HOST="127.0.0.1", HUB_TEST_MODE="0", HUB_ENABLE_INVITES="1", HUB_STATIC_DIR=str(ROOT))
         self.env.pop("HUB_CONFIG", None)
         subprocess.run([sys.executable, str(ROOT / "hub/server.py"), "init"],
                        env=self.env, stdout=subprocess.DEVNULL, check=True)
@@ -37,6 +37,9 @@ class InviteTests(unittest.TestCase):
                 time.sleep(.05)
         else: self.fail("Server failed to start")
         self.admin = self.login("Admin", "Admin123")
+        st, r = self.call("POST", "/auth/change-pin", {"old": "Admin123", "new": "SyntheticAdminStrong2026!"}, self.admin)
+        self.assertEqual(st, 200)
+        self.admin = r["token"]
         self.one = self.create_tenant("First")
         self.two = self.create_tenant("Second")
         self.owner = self.login("ownerFirst", "OwnerPass2026!")
@@ -149,6 +152,31 @@ class InviteTests(unittest.TestCase):
         self.assertEqual(self.redeem(another["code"], "userC")[0], 409)
         self.assertEqual(self.issue()[0], 409)
         self.assertEqual(len(self.call("GET", "/panel/users", token=self.owner)[1]["users"]), 2)
+
+    def test_default_off_and_test_mode_off(self):
+        for env_changes in ({}, {"HUB_ENABLE_INVITES": "1", "HUB_TEST_MODE": "1"}):
+            self.server.terminate()
+            self.server.communicate(timeout=5)
+            env = dict(self.env)
+            env.pop("HUB_ENABLE_INVITES", None)
+            env.update(env_changes)
+            self.server = subprocess.Popen([sys.executable, str(ROOT / "hub/server.py")],
+                                           env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            for _ in range(100):
+                try:
+                    status, result = self.call("GET", "/health")
+                    if status == 200: break
+                except OSError:
+                    time.sleep(.05)
+            else: self.fail("Server failed to start")
+            self.assertFalse(result["invite_onboarding"])
+            for p, token in (("/panel/invites", self.owner),
+                            ("/admin/tenants/%s/invites" % self.one["id"], self.admin)):
+                self.assertEqual(self.call("GET", p, token=token)[0], 404)
+                self.assertEqual(self.call("POST", p, {}, token)[0], 404)
+                self.assertEqual(self.call("DELETE", p + "/1", token=token)[0], 404)
+            self.assertEqual(self.redeem("not-a-code")[0], 404)
+            self.login("ownerFirst", "OwnerPass2026!")
 
     def test_rate_limit(self):
         for _ in range(20):

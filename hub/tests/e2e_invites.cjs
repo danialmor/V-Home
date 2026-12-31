@@ -6,13 +6,14 @@ async function run(engine) {
  const data=fs.mkdtempSync(path.join(os.tmpdir(),'invite-browser-'));
  const port=await new Promise(resolve=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{let p=s.address().port;s.close(()=>resolve(p))})});
  const base='http://127.0.0.1:'+port;
- const env={...process.env,HUB_DATA_DIR:data,HUB_TEST_MODE:'1',HUB_PORT:String(port),HUB_STATIC_DIR:root};delete env.HUB_CONFIG;
+ const env={...process.env,HUB_DATA_DIR:data,HUB_TEST_MODE:'0',HUB_ENABLE_INVITES:'1',HUB_PORT:String(port),HUB_STATIC_DIR:root};delete env.HUB_CONFIG;
  assert.equal(spawnSync('python3',[path.join(root,'hub/server.py'),'init'],{env}).status,0);
  const server=spawn('python3',[path.join(root,'hub/server.py')],{env,stdio:'ignore'});let browser;
  async function call(p,m,b,token){const res=await fetch(base+'/api/v1'+p,{method:m,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:b?JSON.stringify(b):undefined});assert.ok(res.ok,'HTTP '+res.status+' '+p);return res.json()}
  try {
    for(let i=0;i<60;i++){try{await call('/health','GET');break}catch(e){await new Promise(r=>setTimeout(r,50))}}
-   const adm=await call('/auth/login','POST',{code:'Admin',pin:'Admin123'});
+   const initial=await call('/auth/login','POST',{code:'Admin',pin:'Admin123'});
+   const adm=await call('/auth/change-pin','POST',{old:'Admin123',new:'SyntheticAdminStrong2026!'},initial.token);
    await call('/admin/tenants','POST',{name:'Synthetic company',modules:['ai'],seats:3,max_levels:3,owner:{name:'Synthetic owner',username:'ownerSynthetic',password:'OwnerPassword2026!'}},adm.token);
    browser=await engine.launch({headless:true});
    const context=await browser.newContext({viewport:{width:1180,height:760},hasTouch:true,locale:'en'});

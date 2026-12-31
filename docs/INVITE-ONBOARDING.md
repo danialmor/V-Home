@@ -50,7 +50,9 @@ or deployment configuration are included in this repository.
 The static site and demo auth cannot securely redeem invitations or enforce
 real tenant access. The invite button requires the same-origin
 `GET /api/v1/health` capability `invite_onboarding: true`, HTTPS (or local
-loopback for testing), and a non-GitHub-Pages host. Deploy the Hub and its
+loopback for testing), and a non-GitHub-Pages host. The backend is default-off. All invitation endpoints return 404 unless
+`HUB_ENABLE_INVITES=1` (or JSON `enable_invites: true`) **and** test mode is off.
+Deploy the Hub and its
 SQLite persistent data directory behind the existing HTTPS reverse proxy;
 ensure existing TLS, session and test-mode hardening and tenant isolation are
 reviewed first. Point the Telegram Mini App's official launch URL to that
@@ -58,6 +60,6 @@ trusted HTTPS host. Existing passwords must stay operational and migration of
 static users/subscriptions must be explicitly reviewed; do not silently copy
 client-side data into production. Never put bot secrets in the repository.
 
-Run `python3 hub/tests/test_invites.py` against a synthetic temporary database,
+Run `python3 hub/tests/test_invites.py` (uses the opt-in only for isolated tests) against a synthetic temporary database,
 and the existing Hub/tenant tests. Physical Telegram/iPad and actual production
 origin/deployment remain unverified until the backend is available.

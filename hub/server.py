@@ -9,7 +9,7 @@ import invites
 VERSION = '1.0.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEF = dict(host='127.0.0.1', port=8787, data_dir=os.path.join(HERE, 'data'), static_dir='', allowed_origins=[],
-           token_ttl_days=30, ai_url='', ai_model='qwen2.5:7b', ai_key='', ai_rate_per_min=6, max_body=2 * 1024 * 1024, max_file=25 * 1024 * 1024, test_mode=False)
+           token_ttl_days=30, ai_url='', ai_model='qwen2.5:7b', ai_key='', ai_rate_per_min=6, max_body=2 * 1024 * 1024, max_file=25 * 1024 * 1024, test_mode=False, enable_invites=False)
 
 def load_config():
     c = dict(DEF); p = os.environ.get('HUB_CONFIG', os.path.join(HERE, 'config.json'))
@@ -20,6 +20,8 @@ def load_config():
         if v: c[k] = int(v) if k == 'port' else v
     tm = os.environ.get('HUB_TEST_MODE')
     if tm: c['test_mode'] = tm.lower() in ('1', 'true', 'yes')
+    enabled = os.environ.get('HUB_ENABLE_INVITES')
+    if enabled is not None: c['enable_invites'] = enabled == '1'
     return c
 
 SLUG = re.compile(r'^[a-z0-9][a-z0-9_-]{1,40}$'); CODE = re.compile(r'^[A-Za-z0-9_.-]{2,24}$'); ID = re.compile(r'^[A-Za-z0-9_.:-]{1,80}$')
@@ -110,6 +112,9 @@ class Hub:
             fd = os.open(sp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600); os.write(fd, secrets.token_bytes(48)); os.close(fd)
         with open(sp, 'rb') as fh: self.secret = fh.read()
         self.ai_hits = {}
+
+    def invites_enabled(self):
+        return self.cfg.get('enable_invites') is True and not self.cfg.get('test_mode')
 
     def q(self, sql, a=()):
         with self.lock: return self.db.execute(sql, a)
@@ -424,7 +429,10 @@ class H(BaseHTTPRequestHandler):
     def api(self, m, p):
         hub = self.hub; seg = [unquote(s) for s in p[len('/api/v1'):].split('/') if s] if p.startswith('/api/v1') else None
         if seg is None: return self.send(404, {'error': 'not-found'})
-        if seg == ['health']: return self.send(200, {'ok': True, 'version': VERSION, 'time': now(), 'test_mode': bool(hub.cfg.get('test_mode')), 'invite_onboarding': True})
+        is_invite = (seg[:2] in (['auth','invite'], ['panel','invites']) or
+                     (len(seg) >= 4 and seg[:2] == ['admin','tenants'] and seg[3] == 'invites'))
+        if is_invite and not hub.invites_enabled(): return self.send(404, {'error': 'not-found'})
+        if seg == ['health']: return self.send(200, {'ok': True, 'version': VERSION, 'time': now(), 'test_mode': bool(hub.cfg.get('test_mode')), 'invite_onboarding': hub.invites_enabled()})
         if seg == ['modules'] and m == 'GET':  # public registry; access flags only when signed in
             uu = self.user(); rows = hub.all('SELECT slug,name_fa,name_en,status,path,color,icon,ord,summary_en,site,settings FROM modules ORDER BY ord')
             for r in rows:

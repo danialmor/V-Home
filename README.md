@@ -7,13 +7,13 @@
 
 | بخش | توضیح |
 | --- | --- |
-| [Platform Home · صفحهٔ اصلی VERTEX](https://danialmor.github.io/VERTEX/) | ورودی پلتفرم |
-| [داشبورد مدیریت](https://danialmor.github.io/VERTEX/home/) | صفحهٔ مدیریت VERTEX |
-| [مرکز کنترل](https://danialmor.github.io/VERTEX/admin/) | پنل مدیریت پلتفرم |
-| [MSP-BI](https://danialmor.github.io/VERTEX/msp-bi/) | داشبورد برنامه‌ریزی و کنترل پروژه |
-| [AIDE در VERTEX](https://danialmor.github.io/VERTEX/aide/) | تقویم و میز کار، همگام با [AIDE مستقل](https://danialmor.github.io/aide/) |
-| [مدیریت فایل](https://danialmor.github.io/VERTEX/files/) | دسترسی به بخش فایل‌ها |
-| [VERTEX Messenger](https://danialmor.github.io/VERTEX/messenger/) | ماژول مستقل مبتنی بر Mattermost. این لینک صفحهٔ وضعیت است و چت در انتظار راه‌اندازی سرور است. |
+| [Platform Home · صفحهٔ اصلی VERTEX](https://danialmor.github.io/V-Home/) | ورودی پلتفرم |
+| [داشبورد مدیریت](https://danialmor.github.io/V-Home/home/) | صفحهٔ مدیریت VERTEX |
+| [مرکز کنترل](https://danialmor.github.io/V-Home/admin/) | پنل مدیریت پلتفرم |
+| [MSP-BI](https://danialmor.github.io/V-Home/msp-bi/) | داشبورد برنامه‌ریزی و کنترل پروژه |
+| [AIDE در VERTEX](https://danialmor.github.io/V-Home/aide/) | تقویم و میز کار، همگام با [AIDE مستقل](https://danialmor.github.io/V-Aide/) |
+| [مدیریت فایل](https://danialmor.github.io/V-Home/files/) | دسترسی به بخش فایل‌ها |
+| [VERTEX Messenger](https://danialmor.github.io/V-Home/messenger/) | ماژول مستقل مبتنی بر Mattermost. این لینک صفحهٔ وضعیت است و چت در انتظار راه‌اندازی سرور است. |
 
 ## مستندات
 

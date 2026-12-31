@@ -56,7 +56,7 @@
   B.logoForTheme = function () {
     if (B.logo !== B.masterLogos.dark) return B.logo;
     var path = location.pathname, home = new URL('home/', base).pathname, landing = new URL('./', base).pathname;
-    var fixedDark = path === landing || path === landing + 'index.html' || path.startsWith(home);
+    var fixedDark = path === landing || path === landing + 'index.html' || path === home + 'classic.html';
     return !fixedDark && document.documentElement.getAttribute('data-theme') === 'light' ? B.masterLogos.light : B.masterLogos.dark;
   };
   // Do not touch logos or favicons that a numbered platform has replaced.

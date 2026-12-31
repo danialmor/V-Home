@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-30",
   "ecosystem": {
-    "version": "6.68.23",
+    "version": "6.68.24",
     "changelog": [
+      {
+        "v": "6.68.24",
+        "date": "1405/10/10",
+        "title": "Home light blue appearance",
+        "items": [
+          "Apply the requested cyan-blue light palette to the Home directory, with shared light/dark switching, adaptive master logo and 17 unchanged project identities."
+        ]
+      },
       {
         "v": "6.68.23",
         "date": "1405/10/10",

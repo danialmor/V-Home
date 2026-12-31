@@ -1,0 +1,36 @@
+name: Home appearance smoke
+on:
+  push:
+    paths:
+      - 'home/**'
+      - 'shared/brand.js'
+      - 'tools/smoke-home-theme.cjs'
+      - '.github/workflows/home-theme-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            home
+            shared
+            brand-studio
+            assets
+            tools
+            translator
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tools/smoke-home-theme.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-appearance
+          path: test-artifacts/
+          if-no-files-found: warn

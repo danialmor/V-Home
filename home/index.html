@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#030817">
 <title>{brand} · The Universe</title>
 <link rel="icon" data-brand="favicon" href="data:,">
-<script src="../shared/brand.js?rev=home-light-20261231"></script><script src="../shared/project-registry.js?rev=universe-03"></script><script src="../brand-studio/identity-plan.js?rev=approved-20261224"></script><script src="../shared/numbered-identity.js?rev=approved-20261224"></script><script src="../shared/track.js" data-site="site"></script><script src="../shared/auth.js?v=1796430007"></script>
+<script src="../shared/brand.js?rev=home-light-20261231"></script><script src="../shared/project-registry.js?rev=rtl-theme-20261231"></script><script src="../brand-studio/identity-plan.js?rev=rtl-theme-20261231"></script><script src="../shared/numbered-identity.js?rev=rtl-theme-20261231"></script><script src="../shared/track.js" data-site="site"></script><script src="../shared/auth.js?v=rtl-theme-20261231"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <style>
 :root{--bg:#030817;--universe-ink:#f4f7ff;--universe-muted:#a7b5d0;--ink:var(--universe-ink);--muted:var(--universe-muted);--cyan:#08d9ff;--blue:#168bff;--violet:#a855f7;--line:rgba(103,174,255,.24);--glass:rgba(8,24,54,.72);--body:Outfit,Vazirmatn,system-ui,sans-serif}
@@ -150,13 +150,42 @@ html[data-theme="light"] .home-theme-toggle .theme-sun{display:none}
 .home-theme-toggle:focus-visible{outline:3px solid #7fb6ff;outline-offset:2px}
 @media(max-width:420px){.top{padding-inline:12px}.brand{gap:7px}.brand img{width:36px;height:36px}.actions{gap:6px}.actions .signin{padding-inline:9px;font-size:11px;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 
+
+/* RTL-safe directory. Status and arrow have their own grid column, never overlay the icon or title. */
+.wrap{width:100%;max-width:none}
+.project-tile .pc{grid-template-columns:48px minmax(0,1fr) minmax(35px,max-content)}
+.project-tile .pc b{display:flex;align-items:baseline;gap:4px;line-height:1.28}
+.project-tile .pc b i{flex:none;direction:ltr;unicode-bidi:isolate}
+.project-tile .project-separator{flex:none}
+.project-tile .project-name{display:block;min-width:0;overflow-wrap:anywhere;unicode-bidi:isolate}
+.project-tile .project-copy{min-width:0}
+.project-tile .pc-meta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}
+.project-tile .pc .state{position:static;inset:auto;white-space:nowrap;line-height:1.1;pointer-events:none}
+.project-tile .pc .arrow{flex:none}
+.project-tile .pc,.project-tile .mark{border-color:var(--c)}
+html[data-theme="light"] .project-tile .pc,html[data-theme="light"] .project-tile .mark{border-color:var(--c)}
+.project-tile .pc:hover,html[data-theme="light"] .project-tile .pc:hover{border-color:var(--c)}
+.project-tile .mark svg{filter:none;opacity:1}
+.project-tile .identity-fallback{color:var(--c);font-weight:750;direction:ltr}
+html[dir="rtl"] .section-title h1{font-family:Vazirmatn,Outfit,system-ui,sans-serif;letter-spacing:0}
+html[dir="rtl"] .project-name,html[dir="rtl"] .project-tile .pc small,html[dir="rtl"] .project-tile .state{font-family:Vazirmatn,Outfit,system-ui,sans-serif;letter-spacing:0}
+html[dir="rtl"] .project-tile .pc small{text-align:start}
+html[dir="rtl"] .brand b{direction:ltr;unicode-bidi:isolate}
+html[dir="rtl"] .project-tile .pc .state{font-size:10.5px}
+html[dir="rtl"] .signin,html[dir="rtl"] .outline{letter-spacing:0}
+html[dir="rtl"] .project-tile .pc .arrow{transform:scaleX(-1)}
+html[dir="rtl"] .foot,html[dir="rtl"] .bottom strong{letter-spacing:0}
+@media(min-width:900px){.project-tile .pc{grid-template-columns:40px minmax(0,1fr) minmax(35px,max-content);gap:8px;padding:8px 10px}.project-tile .pc-meta{gap:3px}}
+@media(min-width:900px) and (max-width:1100px){.project-tile .pc{grid-template-columns:33px minmax(0,1fr) minmax(35px,max-content);gap:7px;padding:7px}}
+@media(max-width:700px){.project-tile .pc{grid-template-columns:36px minmax(0,1fr);padding:10px 7px;row-gap:2px}.project-tile .pc-meta{grid-column:2;justify-self:end;flex-direction:row}.project-tile .pc .state{font-size:10px}}
+
 </style></head>
 <body>
 <header class="top"><a class="brand" href="./"><img data-brand="logo" data-brand-alt src="../assets/vertex-master-c1-c-dark.png" alt="VERTEX logo"><b data-brand="name">VERTEX</b></a><nav class="nav"><a href="./">Home</a><a href="#platforms">Platforms</a><a href="#about">About</a></nav><div class="actions"><button class="home-theme-toggle vxb" id="homeThemeToggle" type="button" aria-label="Switch to light appearance" title="Switch appearance"><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.1A8.5 8.5 0 0 1 9.9 3.6 8.5 8.5 0 1 0 20.4 14.1Z"/></svg></button><a class="signin" href="../admin/">SIGN IN&nbsp; ↗</a></div></header>
 <main class="wrap">
-<section id="platforms"><div class="section-title"><h1 id="universeTitle">The <span data-brand="name">VERTEX</span> Universe</h1><h2 id="universeCount">Projects and platforms</h2><p>Open your workspace or visit its GitHub repository. <a class="vertex-site-link" href="../?home=1"><span data-brand="name">VERTEX</span> website ↗</a> · <a href="../brand-studio/" style="color:var(--cyan);text-decoration:underline">Brand Studio · Identity design</a></p></div><ul class="platforms" id="platformGrid" style="list-style:none;margin:0;padding:0"></ul></section>
-<section class="bottom" id="about"><strong><span data-brand="name">VERTEX</span> ECOSYSTEM</strong><p>SMARTER · MORE CONNECTED · BUILT TOGETHER</p><a class="outline" href="../admin/">SIGN IN TO VERTEX</a></section>
-<footer class="foot"><span data-brand="motto">WHERE EVERY LINE MEETS</span> · <span data-brand="name">VERTEX</span> © <span id="year"></span></footer>
+<section id="platforms"><div class="section-title"><h1 id="universeTitle">The VERTEX Universe</h1><h2 id="universeCount">Projects and platforms</h2><p>Open your workspace or visit its GitHub repository. <a class="vertex-site-link" href="../?home=1">VERTEX website ↗</a> · <a href="../brand-studio/" style="color:var(--cyan);text-decoration:underline">Brand Studio · Identity design</a></p></div><ul class="platforms" id="platformGrid" style="list-style:none;margin:0;padding:0"></ul></section>
+<section class="bottom" id="about"><strong>VERTEX ecosystem</strong><p>SMARTER · MORE CONNECTED · BUILT TOGETHER</p><a class="outline" href="../admin/">SIGN IN TO VERTEX</a></section>
+<footer class="foot"><span data-brand="motto">WHERE EVERY LINE MEETS</span> · <span data-brand="name">VERTEX</span> © <bdi id="year" dir="ltr" translate="no"></bdi></footer>
 </main>
 <script>
 (function(){
@@ -165,22 +194,22 @@ const P=(BRAND.platforms||[]).filter(p=>p.href),grid=document.getElementById('pl
 const refs={'project-control':'msp-bi','ai':'ai','messenger':'messenger','users-panel':'admin','executive-desk':'aide','mail':'vmail','file-manager':'files','trading':'trading'};
 const root='https://github.com/danialmor/V-Home/tree/main/';
 const planBySlug=new Map((window.VERTEX_BRAND_PLAN?.projects||[]).map(identity=>[identity.slug,identity]));
-const applyIdentity=(entry,slug)=>{const approved=planBySlug.get(slug);if(!approved||!window.VXNumberedIdentity)return entry;return {...entry,id:approved.id,color:approved.color,iconId:approved.id,mark:VXNumberedIdentity.pair(approved),numbered:true}};
+const applyIdentity=(entry,slug)=>{const approved=planBySlug.get(slug);if(!approved)return entry;const mark=window.VXNumberedIdentity?VXNumberedIdentity.pair(approved):'<span class="identity-fallback" translate="no">'+approved.id+'</span>';return {...entry,id:approved.id,color:approved.color,iconId:approved.id,mark,numbered:true}};
 const entries=(window.VXProjectRegistry||[]).map(p=>applyIdentity({id:p.id,name:p.name,description:p.description,color:p.color,mark:p.svg,href:p.site,github:p.github,private:p.private,iconId:p.id},p.slug));
 for(const p of P){const identity=window.VXPlatformIdentity?.[p.slug];if(!identity)continue;entries.push(applyIdentity({id:identity.id,name:p.en,description:p.desc_en,color:identity.color,mark:identity.svg,href:p.href,standalone:p.slug==='executive-desk'?'https://danialmor.github.io/aide/':null,github:p.slug==='executive-desk'?'https://github.com/danialmor/aide':root+refs[p.slug],platform:p,iconId:identity.id},p.slug))}
 entries.sort((a,b)=>Number(a.id)-Number(b.id));
-document.getElementById('universeCount').textContent=entries.filter(p=>!p.private).length+' projects and platforms';
+document.getElementById('universeTitle').textContent='The '+BRAND.name+' Universe';document.getElementById('universeCount').textContent=entries.filter(p=>!p.private).length+' projects and platforms';
 const AU=window.VX_AUTH,ss=AU&&AU.STATIC?AU.session():null;
 entries.forEach(p=>{
  let li=document.createElement('li');li.className='project-tile';
- let card=document.createElement(p.href||p.github?'a':'div');card.className='pc'+(p.href?' live':'');card.style.setProperty('--c',p.color);if(p.href||p.github){card.href=p.href||p.github;card.setAttribute('aria-label','Open '+p.name+(p.href?' website':' GitHub repository'));if(!p.href){card.target='_blank';card.rel='noopener noreferrer'}}else card.setAttribute('aria-label','Private project, reserved identity '+p.id);
+ let card=document.createElement(p.href||p.github?'a':'div');card.className='pc'+(p.href?' live':'');card.style.setProperty('--c',p.color);card.dataset.identityId=p.id;card.dataset.identityColor=p.color;if(p.href||p.github){card.href=p.href||p.github;card.setAttribute('aria-label','Open '+p.name+(p.href?' website':' GitHub repository'));if(!p.href){card.target='_blank';card.rel='noopener noreferrer'}}else card.setAttribute('aria-label','Private project, reserved identity '+p.id);
  if(p.platform&&AU&&AU.STATIC){if(!ss)card.href='../admin/?next='+encodeURIComponent(card.href);else if(!AU.allowed(p.platform.slug,ss)){card.removeAttribute('href');card.classList.add('vxno');card.setAttribute('aria-disabled','true');card.title='Access restricted'}}
- let mark=document.createElement('span');mark.className='mark repo-mark'+(p.numbered?' numbered-mark':'');mark.innerHTML=p.mark;let body=document.createElement('span'),title=document.createElement('b'),num=document.createElement('i'),desc=document.createElement('small');
- num.textContent=p.id;title.append(num,document.createTextNode(' — '+p.name));desc.textContent=p.description;body.append(title,desc);card.append(mark,body);if(p.href||p.github){let arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');card.append(arrow)}let state=document.createElement('span');state.className='state';state.textContent=p.private?'Reserved':p.platform?'Platform':p.href?'Project':'Repository';card.append(state);li.append(card);
- let links=document.createElement('div');links.className='project-links';if(p.github&&p.href){let repo=document.createElement('a');repo.href=p.github;repo.target='_blank';repo.rel='noopener noreferrer';repo.textContent='GitHub ↗';repo.setAttribute('aria-label','Open '+p.name+' GitHub repository');links.append(repo)}else{let note=document.createElement('span');note.className='project-link-note';note.textContent=p.private?'Private link not published':'Website pending';links.append(note)}if(p.standalone){const a=document.createElement('a');a.href=p.standalone;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Standalone website ↗';links.append(a)}li.append(links);grid.append(li);
+ let mark=document.createElement('span');mark.className='mark repo-mark'+(p.numbered?' numbered-mark':'');mark.innerHTML=p.mark;let body=document.createElement('span'),title=document.createElement('b'),num=document.createElement('i'),desc=document.createElement('small'),sep=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('span');
+ body.className='project-copy';num.textContent=p.id;num.dir='ltr';num.setAttribute('translate','no');sep.className='project-separator';sep.textContent='—';sep.setAttribute('aria-hidden','true');sep.setAttribute('translate','no');name.className='project-name';name.dir='auto';name.textContent=p.name;title.append(num,sep,name);desc.textContent=p.description;body.append(title,desc);meta.className='pc-meta';let state=document.createElement('span');state.className='state';state.textContent=p.private?'Reserved':p.platform?'Platform':p.href?'Project':'Repository';meta.append(state);if(p.href||p.github){let arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');arrow.setAttribute('translate','no');meta.append(arrow)}card.append(mark,body,meta);li.append(card);
+ let links=document.createElement('div');links.className='project-links';if(p.github&&p.href){let repo=document.createElement('a');repo.href=p.github;repo.target='_blank';repo.rel='noopener noreferrer';repo.textContent='GitHub ↗';repo.dir='ltr';repo.setAttribute('translate','no');repo.setAttribute('aria-label','Open '+p.name+' GitHub repository');links.append(repo)}else{let note=document.createElement('span');note.className='project-link-note';note.textContent=p.private?'Private link not published':'Website pending';links.append(note)}if(p.standalone){const a=document.createElement('a');a.href=p.standalone;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Standalone website ↗';links.append(a)}li.append(links);grid.append(li);
 });
 document.getElementById('year').textContent=new Date().getFullYear();
-if(AU&&AU.STATIC&&ss){const si=document.querySelector('.signin');if(si){si.textContent=ss.u+' · SIGN OUT';si.href='#';si.onclick=e=>{e.preventDefault();AU.logout()}}const who=document.createElement('p');who.className='vxwho';who.textContent='Signed in as '+ss.u+(ss.role==='admin'?' · Ecosystem administrator':' · '+(ss.sites||[]).length+' workspace(s)');document.getElementById('platforms').insertAdjacentElement('afterend',who)}
+if(AU&&AU.STATIC&&ss){const account=()=>{const el=document.createElement('bdi');el.dir='auto';el.setAttribute('translate','no');el.textContent=ss.u;return el};const si=document.querySelector('.signin');if(si){si.replaceChildren(account(),document.createTextNode(' · '),document.createTextNode('Sign out'));si.href='#';si.onclick=e=>{e.preventDefault();AU.logout()}}const who=document.createElement('p');who.className='vxwho';who.append(document.createTextNode('Signed in as '),account(),document.createTextNode(ss.role==='admin'?' · Ecosystem administrator':' · '+(ss.sites||[]).length+' workspace(s)'));document.getElementById('platforms').insertAdjacentElement('afterend',who)}
 })()
 </script>
 <script>

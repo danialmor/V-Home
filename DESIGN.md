@@ -204,3 +204,7 @@ C1-C is the selected VERTEX master identity: a sculpted V, three smooth blue cir
 
 ## Home light appearance (owner request, 2026-12-31)
 The main Home directory uses a light white-to-pale-blue surface, with cyan #6BC3DA, blue #1A66B6, deep blue #086CB6 and teal #0381BE sampled from the owner's supplied computer-monitor logo. This palette applies to the Home directory chrome, not project identities or other workspaces. The active shared application appearance controls the dark/light master logo, numbered marks and surfaces; the dark design, compact layout, sign-in, links and identity assignments remain unchanged. The header appearance button uses the existing shared theme preference.
+
+
+## RTL Home and consistent identity colors (owner request, 2026-12-31)
+Home's project grid follows the active language direction. Keep the two-digit identity isolated from translated labels, and place the project type and arrow in a distinct non-overlapping cell. Translate the Universe heading as one complete phrase. The approved identity-plan data supplies the exact triangle endpoints, card and mark borders in both appearances; body text may use a contrast-safe shade. Never let a theme recolor numbered marks or change stable identity IDs. Use available viewport width in embedded desktop web views. The Theme project remains ID 14 and points to its renamed V-Theme repository.

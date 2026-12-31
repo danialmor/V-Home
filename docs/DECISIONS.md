@@ -55,3 +55,5 @@ Owner chose to keep uploaded Excel data (schedules, project information, delay r
 - **2026-12-31 · Home read-only access view.** The owner requested an orange strip for the ecosystem administrator. Show an individual user's effective access without impersonating the account or writing permissions. Static Pages previews existing Control Panel snapshot only; an authenticated Hub can supply read-only admin data. Independent public sites are not represented as subscription grants. The existing actual login and permission enforcement remain independent.
 
 - **2026-12-31 · Home access strip refinement.** Owner selected chart swatch 4 (CMYK 0/40/100/0; reference-sampled screen #F0A91B) and confirmed a width of about one third of the Home viewport. Center the compact strip, keep touch controls readable on narrower screens, and preserve all existing preview permissions and identity colors.
+
+- **2027-01-01 · V-Galaxy rename.** Owner renamed the external V-Earth repository to V-Galaxy. Update the current project registry, public Home and active Brand Studio identity references; keep identity 12, slug `earth`, existing color and history. No new project or number.

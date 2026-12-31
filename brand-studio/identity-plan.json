@@ -118,14 +118,14 @@
     },
     {
       "id": "12",
-      "name": "V-Earth",
+      "name": "V-Galaxy",
       "slug": "earth",
       "group": "external",
       "activity": 15,
       "color": "#01A2C9",
       "highlight": "#2AB1D2",
-      "site": "https://danialmor.github.io/V-Earth/",
-      "github": "https://github.com/danialmor/V-Earth"
+      "site": "https://danialmor.github.io/V-Galaxy/",
+      "github": "https://github.com/danialmor/V-Galaxy"
     },
     {
       "id": "13",

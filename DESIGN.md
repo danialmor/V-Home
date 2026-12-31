@@ -216,3 +216,7 @@ Provide an orange read-only access strip under the directory header for the exis
 
 ## Home access strip refinement (owner approval, 2026-12-31)
 The administrator-only strip uses print chart swatch 4, CMYK 0/40/100/0; the screen approximation #F0A91B is the median RGB sampled inside the supplied reference swatch. Use a centered width of one third of the viewport at desktop/tablet-landscape sizes, with a compact two-column control layout and wider readable phone fallback. Use dark ink and pale controls on the same golden-orange surface in both themes. This is a local explicit Home access-strip exception, not a change to the 17 project identities, the Home light palette, master logo, or access logic.
+
+
+## V-Galaxy project naming (owner, 2027-01-01)
+V-Earth is now V-Galaxy. The public directory and current identity plan link to the renamed repository and Pages site. Keep the approved ID 12, cyan identity colors, slug `earth`, and prior archives. This is a rename, not a new identity.

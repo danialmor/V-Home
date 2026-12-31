@@ -65,5 +65,25 @@
     "candidate": "C1-C",
     "approval": "pending",
     "deployment": "unchanged"
+  },
+  {
+    "id": "approved-c1-c-dark",
+    "title": "C1-C — Dark master avatar",
+    "status": "Approved master",
+    "story": "31 December 2026: the owner selected C1-C as the VERTEX master mark. Silver V on midnight navy with three curved blue data paths; centered 1254 × 1254 avatar export. The 17 numbered project identities remain unchanged.",
+    "filename": "../assets/vertex-master-c1-c-dark.png",
+    "date": "1405/10/10",
+    "approval": "approved",
+    "deployment": "master"
+  },
+  {
+    "id": "approved-c1-c-light",
+    "title": "C1-C — Light master avatar",
+    "status": "Approved master",
+    "story": "31 December 2026: the approved C1-C master mark, graphite V on white with three curved blue data paths. Centered 1254 × 1254 avatar export for profiles and bots. No new numbered identity.",
+    "filename": "../assets/vertex-master-c1-c-light.png",
+    "date": "1405/10/10",
+    "approval": "approved",
+    "deployment": "master"
   }
 ]

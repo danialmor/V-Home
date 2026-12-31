@@ -14,8 +14,9 @@
     tagline_en: 'Twelve Platforms · One Ecosystem',
     tagline_fa: 'اکوسیستم دوازده پلتفرم',
     motto: 'Where every line meets',
-    logo: base + 'assets/vertex-mark.png',
-    logo_alt: 'VERTEX mark: a silver and gold V with a golden orbit ring on navy',
+    logo: base + 'assets/vertex-master-c1-c-dark.png',
+    masterLogos: Object.freeze({dark: base + 'assets/vertex-master-c1-c-dark.png', light: base + 'assets/vertex-master-c1-c-light.png'}),
+    logo_alt: 'VERTEX C1-C mark: a sculpted V with three blue circuit paths',
     base: base,
     /* شماره‌ی رومی، شناسه (همان شناسه‌ی هاب)، نام و توضیح انگلیسی و فارسی، رنگ، آیکون، نشانی */
     platforms: [
@@ -51,13 +52,28 @@
       '<text x="50" y="' + (L >= 3 ? 44 : 46) + '" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="' + fs + '" fill="' + ink + '" letter-spacing=".5">' + p.n + '</text></svg>';
   };
   B.markURL = function (slug, size) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(B.mark(slug, size || 64)) };
+  // Approved master C1-C, independent of all numbered project identities.
+  B.logoForTheme = function () {
+    if (B.logo !== B.masterLogos.dark) return B.logo;
+    var path = location.pathname, home = new URL('home/', base).pathname, landing = new URL('./', base).pathname;
+    var fixedDark = path === landing || path === landing + 'index.html' || path.startsWith(home);
+    return !fixedDark && document.documentElement.getAttribute('data-theme') === 'light' ? B.masterLogos.light : B.masterLogos.dark;
+  };
+  // Do not touch logos or favicons that a numbered platform has replaced.
+  B.refreshMasterTheme = function () {
+    if (B.logo !== B.masterLogos.dark) return;
+    document.querySelectorAll('[data-brand="logo"],[data-brand="favicon"]').forEach(function (el) {
+      var attr = el.getAttribute('data-brand') === 'logo' ? 'src' : 'href';
+      if (el[attr] === B.masterLogos.dark || el[attr] === B.masterLogos.light) el[attr] = B.logoForTheme();
+    });
+  };
   /* پر کردن جاهای data-brand در صفحه */
   B.apply = function (root) {
     root = root || document;
     [].forEach.call(root.querySelectorAll('[data-brand]'), function (el) {
       var k = el.getAttribute('data-brand');
-      if (k === 'logo') { el.src = B.logo; if (el.hasAttribute('data-brand-alt')) el.alt = B.logo_alt }
-      else if (k === 'favicon') el.href = B.logo;
+      if (k === 'logo') { el.src = B.logoForTheme(); if (el.hasAttribute('data-brand-alt')) el.alt = B.logo_alt }
+      else if (k === 'favicon') el.href = B.logoForTheme();
       else if (k === 'name') el.textContent = B.name;
       else if (k === 'tagline-en') el.textContent = B.tagline_en;
       else if (k === 'tagline-fa') el.textContent = B.tagline_fa;
@@ -79,6 +95,7 @@
   B.saveCfg = function (cfg) { cfg.t = Date.now(); try { localStorage.setItem('vxBrandCfg', JSON.stringify(cfg)) } catch (e) { } B.cfg = cfg; B.applyCfg(cfg); return fetch(B.CLOUD + '/doc/brand-cfg', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }).then(function (r) { if (!r.ok) throw new Error('cloud ' + r.status); return true }) };
   try { fetch(B.CLOUD + '/doc/brand-cfg', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null }).then(function (c) { if (!c || !c.t || (cfg0 && cfg0.t === c.t)) return; try { localStorage.setItem('vxBrandCfg', JSON.stringify(c)) } catch (e) { } B.cfg = c; B.applyCfg(c); B.apply(); try { if (!sessionStorage.getItem('vxBrandR' + c.t)) { sessionStorage.setItem('vxBrandR' + c.t, '1'); location.reload() } } catch (e) { } }).catch(function () { }) } catch (e) { }
   window.BRAND = B;
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(B.refreshMasterTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   // PC-042: activate the approved Project Control identity only on its own route.
   var pcRoot = new URL('msp-bi/',base);
   var pcQuery = new URLSearchParams(location.search);

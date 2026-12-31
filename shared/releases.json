@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-30",
   "ecosystem": {
-    "version": "6.68.21",
+    "version": "6.68.22",
     "changelog": [
+      {
+        "v": "6.68.22",
+        "date": "1405/10/10",
+        "title": "Approved C1-C master identity",
+        "items": [
+          "Publish the selected C1-C master mark and its two centered avatar variants; retain all 17 numbered identities and the previous master asset."
+        ]
+      },
       {
         "v": "6.68.21",
         "date": "1405/10/10",

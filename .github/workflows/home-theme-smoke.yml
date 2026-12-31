@@ -11,7 +11,10 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -26,8 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --package-lock=false playwright
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npm install --no-save --package-lock=false playwright@1.66.0
       - run: node tools/smoke-home-theme.cjs
       - run: node tools/smoke-home-access.cjs
       - uses: actions/upload-artifact@v4

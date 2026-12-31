@@ -85,5 +85,15 @@
     "date": "1405/10/10",
     "approval": "approved",
     "deployment": "master"
+  },
+  {
+    "id": "c1-c-cube-concept",
+    "title": "C1-C — Three-dimensional cube avatar",
+    "status": "Design study",
+    "story": "31 December 2026: requested cubic profile-icon variation. The approved C1-C mark appears as a metallic inlay on a midnight-blue bevelled cube. This is an optional presentation study; the approved flat master and all numbered identities remain unchanged.",
+    "filename": "archive/2026-12-31-c1-c-cube.png",
+    "date": "1405/10/10",
+    "approval": "candidate",
+    "deployment": "not applied"
   }
 ]

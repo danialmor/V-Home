@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-30",
   "ecosystem": {
-    "version": "6.68.28",
+    "version": "6.68.29",
     "changelog": [
+      {
+        "v": "6.68.29",
+        "date": "1405/10/11",
+        "title": "V-Galaxy project rename",
+        "items": [
+          "Home and Brand Studio point to V-Galaxy; permanent identity 12 preserved."
+        ]
+      },
       {
         "v": "6.68.28",
         "date": "1405/10/10",

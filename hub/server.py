@@ -4,11 +4,12 @@
 import base64, hashlib, hmac, json, os, re, secrets, sqlite3, sys, threading, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote
+import invites
 
 VERSION = '1.0.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEF = dict(host='127.0.0.1', port=8787, data_dir=os.path.join(HERE, 'data'), static_dir='', allowed_origins=[],
-           token_ttl_days=30, ai_url='', ai_model='qwen2.5:7b', ai_key='', ai_rate_per_min=6, max_body=2 * 1024 * 1024, max_file=25 * 1024 * 1024, test_mode=False)
+           token_ttl_days=30, ai_url='', ai_model='qwen2.5:7b', ai_key='', ai_rate_per_min=6, max_body=2 * 1024 * 1024, max_file=25 * 1024 * 1024, test_mode=False, enable_invites=False)
 
 def load_config():
     c = dict(DEF); p = os.environ.get('HUB_CONFIG', os.path.join(HERE, 'config.json'))
@@ -19,6 +20,8 @@ def load_config():
         if v: c[k] = int(v) if k == 'port' else v
     tm = os.environ.get('HUB_TEST_MODE')
     if tm: c['test_mode'] = tm.lower() in ('1', 'true', 'yes')
+    enabled = os.environ.get('HUB_ENABLE_INVITES')
+    if enabled is not None: c['enable_invites'] = enabled == '1'
     return c
 
 SLUG = re.compile(r'^[a-z0-9][a-z0-9_-]{1,40}$'); CODE = re.compile(r'^[A-Za-z0-9_.-]{2,24}$'); ID = re.compile(r'^[A-Za-z0-9_.:-]{1,80}$')
@@ -102,12 +105,16 @@ class Hub:
             try: self.db.execute('ALTER TABLE %s ADD COLUMN %s %s' % (t, col, ddl))
             except sqlite3.OperationalError: pass
         self.db.execute('CREATE UNIQUE INDEX IF NOT EXISTS u_ucode ON users(ucode)'); self.db.execute('CREATE INDEX IF NOT EXISTS u_ten ON users(tenant_id)')
+        invites.init(self)
         self.tcodes = {}
         sp = os.path.join(cfg['data_dir'], 'secret.key')
         if not os.path.exists(sp):
             fd = os.open(sp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600); os.write(fd, secrets.token_bytes(48)); os.close(fd)
         with open(sp, 'rb') as fh: self.secret = fh.read()
         self.ai_hits = {}
+
+    def invites_enabled(self):
+        return self.cfg.get('enable_invites') is True and not self.cfg.get('test_mode')
 
     def q(self, sql, a=()):
         with self.lock: return self.db.execute(sql, a)
@@ -422,7 +429,10 @@ class H(BaseHTTPRequestHandler):
     def api(self, m, p):
         hub = self.hub; seg = [unquote(s) for s in p[len('/api/v1'):].split('/') if s] if p.startswith('/api/v1') else None
         if seg is None: return self.send(404, {'error': 'not-found'})
-        if seg == ['health']: return self.send(200, {'ok': True, 'version': VERSION, 'time': now(), 'test_mode': bool(hub.cfg.get('test_mode'))})
+        is_invite = (seg[:2] in (['auth','invite'], ['panel','invites']) or
+                     (len(seg) >= 4 and seg[:2] == ['admin','tenants'] and seg[3] == 'invites'))
+        if is_invite and not hub.invites_enabled(): return self.send(404, {'error': 'not-found'})
+        if seg == ['health']: return self.send(200, {'ok': True, 'version': VERSION, 'time': now(), 'test_mode': bool(hub.cfg.get('test_mode')), 'invite_onboarding': hub.invites_enabled()})
         if seg == ['modules'] and m == 'GET':  # public registry; access flags only when signed in
             uu = self.user(); rows = hub.all('SELECT slug,name_fa,name_en,status,path,color,icon,ord,summary_en,site,settings FROM modules ORDER BY ord')
             for r in rows:
@@ -437,6 +447,8 @@ class H(BaseHTTPRequestHandler):
             if hub.one('SELECT COUNT(*) n FROM signups WHERE ip=? AND ts>?', (ip, now() - 3600))['n'] >= 5: return self.send(429, {'error': 'rate-limited'})
             hub.q('INSERT INTO signups(ts,name,company,phone,email,note,ip) VALUES(?,?,?,?,?,?,?)', (now(), str(b['name'])[:80], str(b.get('company', ''))[:80], str(b.get('phone', ''))[:30], str(b.get('email', ''))[:80], str(b.get('note', ''))[:500], ip))
             return self.send(200, {'ok': True})
+        if seg == ['auth', 'invite', 'redeem'] and m == 'POST':
+            code, result = invites.redeem(hub, self.body(), self.ip(), WEAK); return self.send(code, result)
         if seg == ['auth', 'login'] and m == 'POST':
             b = self.body(); u, err = hub.login(b.get('code', ''), b.get('pin', ''), str(b.get('device', ''))[:60], self.ip())
             if err == 'locked': return self.send(429, {'error': 'locked', 'retry_after': 600})
@@ -471,6 +483,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, hub.session(dict(hub.one('SELECT * FROM users WHERE id=?', (u['id'],)))))
         if seg[0] == 'panel':
             if u['role'] != 'owner' or not u.get('tenant_id'): return self.send(403, {'error': 'forbidden'})
+            if len(seg) >= 2 and seg[1] == 'invites': return self.invite_routes(m, seg[2:], u, u['tenant_id'])
             return self.panel(m, seg[1:], u)
         if seg == ['sites'] and m == 'GET':
             g = hub.grants(u); self._etag = True; return self.send(200, {'sites': [s for s in hub.all('SELECT slug,title,path,kind FROM sites WHERE active=1') if s['slug'] in g]})
@@ -586,7 +599,24 @@ class H(BaseHTTPRequestHandler):
         hub.set_pin(uid, pw, mc=(pw == DEFAULT_PIN and hub.mc_default())); hub.log(adm['code'], 'tenant-create', code)
         return 200, {'ok': True, 'id': tid, 'code': code, 'owner': {'username': un, 'password': pw, 'ucode': code + '-0001'}}
     # ── panel of a subscription admin (owner) ──
+    def invite_routes(self, m, seg, actor, tid):
+        hub = self.hub
+        if not seg and m == 'POST':
+            code, result = invites.issue(hub, actor, tid, self.body(), self.ip())
+        elif not seg and m == 'GET':
+            code, result = invites.list_invites(hub, actor, tid)
+        elif len(seg) == 1 and seg[0].isdigit() and m == 'DELETE':
+            code, result = invites.revoke(hub, actor, tid, int(seg[0]), self.ip())
+        else:
+            code, result = 404, {'error': 'not-found'}
+        return self.send(code, result)
     def panel(self, m, seg, own):
+        # Serialize normal user creation/reactivation against invite redemption's seat check.
+        if seg and seg[0] == 'users' and m in ('POST', 'PATCH'):
+            with self.hub.lock:
+                return self._panel(m, seg, own)
+        return self._panel(m, seg, own)
+    def _panel(self, m, seg, own):
         hub = self.hub; tid = own['tenant_id']; t = hub.one('SELECT * FROM tenants WHERE id=?', (tid,)); s = hub.sub(tid) or {}
         mx = int(s.get('max_levels') or 1); allowed = json.loads(s.get('modules') or '[]'); seats = int(s.get('seats') or 0)
         used = lambda: hub.one('SELECT COUNT(*) n FROM users WHERE tenant_id=? AND active=1', (tid,))['n']
@@ -771,6 +801,7 @@ class H(BaseHTTPRequestHandler):
                 hub.q('DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE tenant_id=?)', (tid,)) if hub.one("SELECT 1 FROM sqlite_master WHERE name='sessions'") else None
                 hub.q('DELETE FROM users WHERE tenant_id=?', (tid,)); hub.q('DELETE FROM subscriptions WHERE tenant_id=?', (tid,)); hub.q('DELETE FROM tenants WHERE id=?', (tid,))
                 hub.tcodes.pop(tid, None); hub.log(adm['code'], 'tenant-delete', t['code']); return self.send(200, {'ok': True})
+            if len(seg) >= 3 and seg[2] == 'invites': return self.invite_routes(m, seg[3:], adm, tid)
             if len(seg) == 3 and seg[2] == 'users' and m == 'POST':  # ecosystem admin adds a user to a subscription (same rules as its owner)
                 own = hub.one("SELECT * FROM users WHERE tenant_id=? AND role='owner' ORDER BY id LIMIT 1", (tid,))
                 if not own: return self.send(409, {'error': 'no-owner'})

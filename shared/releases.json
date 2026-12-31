@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-30",
   "ecosystem": {
-    "version": "6.68.26",
+    "version": "6.68.27",
     "changelog": [
+      {
+        "v": "6.68.27",
+        "date": "1405/10/10",
+        "title": "Compact administrator access strip",
+        "items": [
+          "Use selected swatch 4 (#F0A91B screen reference), one-third desktop width, compact two-column controls and readable mobile fallback; preserve access behavior and all 17 project identities."
+        ]
+      },
       {
         "v": "6.68.26",
         "date": "1405/10/10",

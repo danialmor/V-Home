@@ -24,6 +24,19 @@ const card=(p,slug)=>p.locator('.pc[data-preview-slug="'+slug+'"]');
 const expected=async(p,slug,state)=>assert.equal(await card(p,slug).getAttribute('data-preview-status'),state,slug);
 const readStore=p=>p.evaluate(()=>[localStorage.getItem('vxSess'),localStorage.getItem('hub.token'),localStorage.getItem('tsuba.demo.v1')]);
 async function choose(p,group,user){await p.locator('#homeAccessGroup').selectOption(group);await p.waitForFunction(key=>[...document.getElementById('homeAccessPerson').options].some(o=>o.value===key),user);await p.locator('#homeAccessPerson').selectOption(user);await p.waitForFunction(()=>document.body.hasAttribute('data-home-access-preview'))}
+async function assertBar(p,mobile=false){
+ const rect=await p.locator('#homeAccessBar').evaluate(e=>{
+  const b=e.getBoundingClientRect(),s=getComputedStyle(e);
+  const fit=[...e.querySelectorAll('select,button,.access-ops a,.access-label,.access-role,.access-result,.access-source')].every(n=>{const r=n.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1});
+  return {width:b.width,inner:innerWidth,left:b.left,right:b.right,background:s.backgroundColor,fit,scroll:document.documentElement.scrollWidth};
+ });
+ assert.equal(rect.background,'rgb(240, 169, 27)','Reference swatch 4 is identical in both themes');
+ assert.equal(rect.fit,true,'All controls fit within the access bar');
+ assert.ok(Math.abs(rect.left-(rect.inner-rect.right))<=2,'Centered in LTR and RTL');
+ if(mobile)assert.ok(rect.width>=rect.inner*.8&&rect.width<rect.inner,'Phone uses available width with safe margins');
+ else assert.ok(Math.abs(rect.width/rect.inner-1/3)<.008,'Desktop access strip occupies one third of width');
+ assert.ok(rect.scroll<=rect.inner+1,'No horizontal document overflow');
+}
 (async()=>{
  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const b=await engine.launch();
@@ -40,6 +53,7 @@ async function choose(p,group,user){await p.locator('#homeAccessGroup').selectOp
     assert.equal(await p.locator('#platformGrid a[href]').count(),0,'Preview links must not navigate as real admin');
     assert.equal(await p.locator('#homeAccessDashboardTitle').textContent(),'Project manager');
     assert.equal(await p.locator('#homeAccessCounts').textContent(),'3 / 8');
+    await assertBar(p);
     assert.equal(await p.locator('#homeAccessBar').evaluate(e=>e.getBoundingClientRect().top>=0),true);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
     if(language==='fa')assert.equal(await p.locator('html').getAttribute('dir'),'rtl');
@@ -55,6 +69,14 @@ async function choose(p,group,user){await p.locator('#homeAccessGroup').selectOp
     assert.equal((await p.locator('body').innerText()).includes('NEVER_RENDER_SYNTHETIC_1'),false);
     assert.equal((await p.locator('body').innerText()).includes('never-render-example@example.invalid'),false);
     await p.close();console.log(name,theme,language,'PASS read-only users, role, access, reset, no credential disclosure');
+   }
+   for(const viewport of [{width:1024,height:700},{width:390,height:844}]){
+    const mobile=viewport.width<900,{p}=await setup(b,'light','fa','QA Admin','demo-1',viewport);
+    await p.locator('#homeAccessBar').waitFor({state:'visible'});await choose(p,'10','4');await assertBar(p,mobile);
+    await expected(p,'project-control','allowed');await expected(p,'ai','denied');
+    await p.screenshot({path:'test-artifacts/access-'+name+'-'+viewport.width+'-fa.png'});
+    await p.locator('#homeAccessReset').click();assert.equal(await p.locator('.preview-badge').count(),0);
+    await p.close();console.log(name,viewport.width,'PASS compact swatch 4 layout');
    }
    for(const [actor,token] of [[null,null],['QA Admin','demo-2'],['QA Admin',null]]){
     const {p}=await setup(b,'light','en',actor,token);

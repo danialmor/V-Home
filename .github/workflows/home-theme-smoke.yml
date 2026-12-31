@@ -5,6 +5,7 @@ on:
       - 'home/**'
       - 'shared/brand.js'
       - 'tools/smoke-home-theme.cjs'
+      - 'tools/smoke-home-access.cjs'
       - '.github/workflows/home-theme-smoke.yml'
 permissions:
   contents: read
@@ -28,6 +29,7 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium webkit
       - run: node tools/smoke-home-theme.cjs
+      - run: node tools/smoke-home-access.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

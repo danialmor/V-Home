@@ -1,8 +1,16 @@
 {
   "updated": "2026-12-30",
   "ecosystem": {
-    "version": "6.68.25",
+    "version": "6.68.26",
     "changelog": [
+      {
+        "v": "6.68.26",
+        "date": "1405/10/10",
+        "title": "Home administrator access preview",
+        "items": [
+          "Add an orange read-only Home access bar for selecting subscriptions and users, reviewing platform and dashboard project scope, and exiting without changing the administrator's session or grants."
+        ]
+      },
       {
         "v": "6.68.25",
         "date": "1405/10/10",

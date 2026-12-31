@@ -15,6 +15,7 @@
     btn.textContent = text; btn.onclick = handler; return btn;
   }
   function clearSecret() {
+    var form = $('#inviteRedeem'); if (form) form.reset();
     var el = $('#inviteSecret');
     if (el) { el.value = ''; el.remove(); }
   }

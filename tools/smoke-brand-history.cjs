@@ -54,6 +54,26 @@ const viewports = [{width:1366,height:922},{width:1180,height:760},{width:1024,h
           assert.ok(dims.sw<=dims.w+1,name+' Construction archive horizontal overflow');
           if(size.width>=900) assert.ok(dims.sh<=dims.h+1,name+' Construction archive desktop page scroll');
         }
+        await p.goto('about:blank');
+        await p.goto(entry+'#home-appearance-2026-12-31');
+        const homeRecord=p.locator('#home-appearance-2026-12-31');
+        assert.equal(await p.locator('[data-view=history]').getAttribute('aria-selected'),'true');
+        assert.equal(await homeRecord.getAttribute('open'),'');
+        assert.equal(await homeRecord.locator('img').count(),7);
+        for(const img of await homeRecord.locator('img').all()){
+          await img.scrollIntoViewIfNeeded();
+          await img.evaluate(el=>el.decode());
+          assert.ok([1254,1280,390].includes(await img.evaluate(el=>el.naturalWidth)),'Expected original reference or QA viewport');
+        }
+        assert.ok((await homeRecord.innerText()).includes('#F0A91B'),'Chosen swatch record');
+        assert.ok((await homeRecord.innerText()).includes('6.68.27'),'Published version evidence');
+        for(const theme of ['light','dark']){
+          await p.locator('[data-mode='+theme+']').click();
+          assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+          const dims=await p.evaluate(()=>({w:document.documentElement.clientWidth,sw:document.documentElement.scrollWidth,h:document.documentElement.clientHeight,sh:document.documentElement.scrollHeight}));
+          assert.ok(dims.sw<=dims.w+1,name+' Home archive horizontal overflow');
+          if(size.width>=900) assert.ok(dims.sh<=dims.h+1,name+' Home archive desktop page scroll');
+        }
         await p.close();
       }
     }finally{await browser.close()}
